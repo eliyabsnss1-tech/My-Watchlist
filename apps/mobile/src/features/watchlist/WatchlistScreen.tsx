@@ -54,11 +54,12 @@ const UNWATCH: SwipeAction = { label: "To watch", icon: RotateCcw, color: colors
 
 type Segment = "todo" | "done";
 // The two pages side by side, left to right. Watched sits on the left because a rightward swipe
-// in To watch brings it in (a leftward swipe on a row marks that title watched).
+// in To watch brings it in; on a row, the same swipe marks that title watched.
 const PAGES: ReadonlyArray<Segment> = ["done", "todo"];
 const pageIndex = (s: Segment) => PAGES.indexOf(s);
 const SLIDE = { duration: 380, easing: Easing.bezier(...motion.emphasizedDecelerate) };
 const PAGE_FLING = 600;
+const PAGE_START = 40;
 
 type Point = { readonly x: number; readonly y: number };
 type Rect = Point & { readonly w: number; readonly h: number };
@@ -111,11 +112,16 @@ export function WatchlistScreen() {
     setSegment(s);
     page.set(withTiming(pageIndex(s), SLIDE));
   };
-  // To watch flips on a rightward drag, Watched on a leftward one; rows take the other way.
+  // To watch flips on a rightward drag, Watched on a leftward one. Rows use the same direction
+  // to move their title, so the page only takes drags that don't start on a row.
   const toward = segment === "todo" ? 1 : -1;
   const other: Segment = segment === "todo" ? "done" : "todo";
+  // Worked out here: the gesture callbacks run on the UI thread and can't call plain JS helpers
+  // (calling pageIndex() there is what crashed the app).
+  const otherIndex = pageIndex(other);
   const pagerPan = usePanGesture({
-    activeOffsetX: 20 * toward,
+    // Longer than a row's start distance, so a drag that starts on a row moves that row.
+    activeOffsetX: PAGE_START * toward,
     failOffsetY: [-12, 12],
     onActivate: () => {
       "worklet";
@@ -135,7 +141,7 @@ export function WatchlistScreen() {
         // Hand the finger's offset over to the page position so nothing jumps.
         page.set(page.get() - pull.get() / Math.max(1, pagerWidth));
         pull.set(0);
-        page.set(withTiming(pageIndex(other), SLIDE));
+        page.set(withTiming(otherIndex, SLIDE));
         scheduleOnRN(setSegment, other);
       } else {
         pull.set(withTiming(0, SLIDE));
@@ -186,13 +192,13 @@ export function WatchlistScreen() {
     setFlights((f) => [...f, flight]);
   };
 
-  // To watch: swipe a row left = it's watched. Watched: swipe a row right = back to To watch.
+  // To watch: swipe a row right = it's watched. Watched: swipe a row left = back to To watch.
   const row = (item: SavedTitle) => (
     <SwipeRow
       key={item.key}
-      right={UNWATCH}
-      left={WATCHED}
-      only={item.watched ? "right" : "left"}
+      right={WATCHED}
+      left={UNWATCH}
+      only={item.watched ? "left" : "right"}
       onLaunch={(_dir, from) => {
         void fly(from, item.watched ? "todo" : "done", item.watched ? UNWATCH : WATCHED, item);
       }}
@@ -313,7 +319,7 @@ export function WatchlistScreen() {
                           <EmptyState
                             icon={Tv}
                             title="Nothing watched yet"
-                            body="Swipe a title left in To watch to mark it watched."
+                            body="Swipe a title right in To watch to mark it watched."
                           />
                         )
                       }
