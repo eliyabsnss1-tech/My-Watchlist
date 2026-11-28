@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import Animated, { Easing, useAnimatedStyle, withTiming } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
 
 import { cn } from "../../lib/cn";
 import { motion } from "../../theme";
@@ -16,6 +21,11 @@ export interface SegmentedProps<T extends string> {
   readonly onChange: (value: T) => void;
   /** Layout only. */
   readonly className?: string;
+  /**
+   * Where the highlight is, as a tab index that can be in between (0.4 = 40% of the way to the
+   * second tab). Lets the highlight follow a swipe; without it, it slides on change.
+   */
+  readonly position?: SharedValue<number> | undefined;
 }
 
 const SLIDE = { duration: 320, easing: Easing.bezier(...motion.emphasizedDecelerate) };
@@ -27,6 +37,7 @@ export function Segmented<T extends string>({
   value,
   onChange,
   className,
+  position,
 }: SegmentedProps<T>) {
   const [width, setWidth] = useState(0);
   const index = Math.max(
@@ -36,7 +47,7 @@ export function Segmented<T extends string>({
   const tab = width ? (width - PAD * 2) / options.length : 0;
   const highlight = useAnimatedStyle(() => ({
     width: tab,
-    transform: [{ translateX: withTiming(index * tab, SLIDE) }],
+    transform: [{ translateX: position ? position.get() * tab : withTiming(index * tab, SLIDE) }],
   }));
 
   return (

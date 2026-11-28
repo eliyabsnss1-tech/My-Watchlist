@@ -21,6 +21,7 @@ import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -57,8 +58,10 @@ type Segment = "todo" | "done";
 const PAGES: ReadonlyArray<Segment> = ["todo", "done"];
 const pageIndex = (s: Segment) => PAGES.indexOf(s);
 const SLIDE = { duration: 380, easing: Easing.bezier(...motion.emphasizedDecelerate) };
-const PAGE_FLING = 600;
-const PAGE_START = 20;
+// Easy on purpose: a short drag starts it, a little slant is fine, and a gentle flick finishes it.
+const PAGE_FLING = 300;
+const PAGE_START = 12;
+const PAGE_SHARE = 0.15;
 
 type Point = { readonly x: number; readonly y: number };
 type Rect = Point & { readonly w: number; readonly h: number };
@@ -120,7 +123,7 @@ export function WatchlistScreen() {
   const otherIndex = pageIndex(other);
   const pagerPan = usePanGesture({
     activeOffsetX: PAGE_START * toward,
-    failOffsetY: [-12, 12],
+    failOffsetY: [-22, 22],
     onActivate: () => {
       "worklet";
       scheduleOnRN(markSwipe);
@@ -133,8 +136,8 @@ export function WatchlistScreen() {
     onDeactivate: (e) => {
       "worklet";
       scheduleOnRN(markSwipe);
-      const far = Math.abs(pull.get()) > pagerWidth * 0.25;
-      const flung = e.velocityX * toward > PAGE_FLING && Math.abs(pull.get()) > 30;
+      const far = Math.abs(pull.get()) > pagerWidth * PAGE_SHARE;
+      const flung = e.velocityX * toward > PAGE_FLING && Math.abs(pull.get()) > 16;
       if (!e.canceled && (far || flung)) {
         // Hand the finger's offset over to the page position so nothing jumps.
         page.set(page.get() - pull.get() / Math.max(1, pagerWidth));
@@ -146,6 +149,8 @@ export function WatchlistScreen() {
       }
     },
   });
+  // Which page is showing, in between while dragging; the tab highlight follows it.
+  const position = useDerivedValue(() => page.get() - pull.get() / Math.max(1, pagerWidth));
   const pagerStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: -page.get() * pagerWidth + pull.get() }],
   }));
@@ -252,6 +257,7 @@ export function WatchlistScreen() {
       {list.length ? (
         <View ref={tabs} className="mx-4 mb-2 mt-1">
           <Segmented
+            position={position}
             value={segment}
             onChange={goTo}
             options={[
