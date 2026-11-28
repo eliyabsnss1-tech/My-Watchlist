@@ -6,8 +6,6 @@ import {
   BarChart3,
   Bookmark,
   Check,
-  ArrowLeft,
-  ArrowRight,
   ChevronRight,
   History,
   KeyRound,
@@ -19,7 +17,14 @@ import {
 } from "lucide-react-native";
 import { useRef, useState, type RefObject } from "react";
 import { Pressable, Text, View, type HostInstance } from "react-native";
-import Animated, { Easing, SlideInLeft, SlideInRight } from "react-native-reanimated";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
@@ -28,7 +33,12 @@ import { FlyingBadge, type Flight } from "../../components/ui/FlyingBadge";
 import { IconButton } from "../../components/ui/IconButton";
 import { Screen } from "../../components/ui/Screen";
 import { Segmented } from "../../components/ui/Segmented";
-import { SwipeRow, swipedRecently, type SwipeAction } from "../../components/ui/SwipeRow";
+import {
+  markSwipe,
+  SwipeRow,
+  swipedRecently,
+  type SwipeAction,
+} from "../../components/ui/SwipeRow";
 import type { WatchlistParamList } from "../../navigation-types";
 import { colors, motion } from "../../theme";
 import * as List from "./list";
@@ -41,8 +51,14 @@ import { useWatchlistActions } from "./useWatchlistActions";
 const DELETE: SwipeAction = { label: "Delete", icon: Trash2, color: colors.danger };
 const WATCHED: SwipeAction = { label: "Watched", icon: Check, color: colors.ok };
 const UNWATCH: SwipeAction = { label: "To watch", icon: RotateCcw, color: colors.accent };
-const TO_WATCHED_PAGE: SwipeAction = { label: "Watched", icon: ArrowRight, color: colors.muted };
-const TO_TODO_PAGE: SwipeAction = { label: "To watch", icon: ArrowLeft, color: colors.muted };
+
+type Segment = "todo" | "done";
+// The two pages side by side, left to right. Watched sits on the left because a rightward swipe
+// in To watch brings it in (a leftward swipe on a row marks that title watched).
+const PAGES: ReadonlyArray<Segment> = ["done", "todo"];
+const pageIndex = (s: Segment) => PAGES.indexOf(s);
+const SLIDE = { duration: 380, easing: Easing.bezier(...motion.emphasizedDecelerate) };
+const PAGE_FLING = 600;
 
 type Point = { readonly x: number; readonly y: number };
 type Rect = Point & { readonly w: number; readonly h: number };
@@ -80,8 +96,6 @@ export function WatchlistScreen() {
   useAtomMount(refreshStaleAtom);
 
   const todo = list.filter((x) => !x.watched).length;
-  const items = List.visible(list, segment, settings.sort);
-  const groups = List.groupSeries(items);
   const [openSeries, setOpenSeries] = useState<ReadonlySet<string>>(new Set());
   const toggleSeries = (id: string) =>
     setOpenSeries((s) => {
@@ -89,12 +103,48 @@ export function WatchlistScreen() {
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  // To watch: right = watched, left = delete. Watched: right = delete, left = back to To watch.
-  // To watch: swipe a row left = it's watched; swipe right = flip to the Watched page.
-  // Watched:  swipe a row right = back to To watch; swipe left = flip to the To watch page.
-  const right = segment === "todo" ? TO_WATCHED_PAGE : UNWATCH;
-  const left = segment === "todo" ? WATCHED : TO_TODO_PAGE;
-  const pageSide = segment === "todo" ? "right" : "left";
+  // The page swipe: the pages follow the finger, then settle on whichever page you let go nearer.
+  const [pagerWidth, setPagerWidth] = useState(0);
+  const page = useSharedValue(pageIndex(segment));
+  const pull = useSharedValue(0);
+  const goTo = (s: Segment) => {
+    setSegment(s);
+    page.set(withTiming(pageIndex(s), SLIDE));
+  };
+  // To watch flips on a rightward drag, Watched on a leftward one; rows take the other way.
+  const toward = segment === "todo" ? 1 : -1;
+  const other: Segment = segment === "todo" ? "done" : "todo";
+  const pagerPan = usePanGesture({
+    activeOffsetX: 20 * toward,
+    failOffsetY: [-12, 12],
+    onActivate: () => {
+      "worklet";
+      scheduleOnRN(markSwipe);
+    },
+    onUpdate: (e) => {
+      "worklet";
+      // Only toward the other page, never past it.
+      pull.set(Math.max(0, Math.min(pagerWidth, e.translationX * toward)) * toward);
+    },
+    onDeactivate: (e) => {
+      "worklet";
+      scheduleOnRN(markSwipe);
+      const far = Math.abs(pull.get()) > pagerWidth * 0.25;
+      const flung = e.velocityX * toward > PAGE_FLING && Math.abs(pull.get()) > 30;
+      if (!e.canceled && (far || flung)) {
+        // Hand the finger's offset over to the page position so nothing jumps.
+        page.set(page.get() - pull.get() / Math.max(1, pagerWidth));
+        pull.set(0);
+        page.set(withTiming(pageIndex(other), SLIDE));
+        scheduleOnRN(setSegment, other);
+      } else {
+        pull.set(withTiming(0, SLIDE));
+      }
+    },
+  });
+  const pagerStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: -page.get() * pagerWidth + pull.get() }],
+  }));
 
   // Show where a swiped title went: a badge flies to the tab or to Recently deleted.
   const layer = useRef<HostInstance>(null);
@@ -118,7 +168,7 @@ export function WatchlistScreen() {
       to === "deleted"
         ? { x: box.x, y: box.y, w: box.w, h: box.h, radius: box.w / 2 }
         : {
-            x: box.x + 4 + (to === "done" ? half : 0),
+            x: box.x + 4 + pageIndex(to) * half,
             y: box.y + 4,
             w: half,
             h: box.h - 8,
@@ -136,13 +186,13 @@ export function WatchlistScreen() {
     setFlights((f) => [...f, flight]);
   };
 
+  // To watch: swipe a row left = it's watched. Watched: swipe a row right = back to To watch.
   const row = (item: SavedTitle) => (
     <SwipeRow
       key={item.key}
-      right={right}
-      left={left}
-      pageSide={pageSide}
-      onPage={() => setSegment(segment === "todo" ? "done" : "todo")}
+      right={UNWATCH}
+      left={WATCHED}
+      only={item.watched ? "right" : "left"}
       onLaunch={(_dir, from) => {
         void fly(from, item.watched ? "todo" : "done", item.watched ? UNWATCH : WATCHED, item);
       }}
@@ -199,88 +249,97 @@ export function WatchlistScreen() {
         <View ref={tabs} className="mx-4 mb-2 mt-1">
           <Segmented
             value={segment}
-            onChange={setSegment}
+            onChange={goTo}
             options={[
-              { value: "todo", label: `To watch · ${todo}` },
               { value: "done", label: `Watched · ${list.length - todo}` },
+              { value: "todo", label: `To watch · ${todo}` },
             ]}
           />
         </View>
       ) : null}
-      {/* The list slides in from the side of the tab you moved to. */}
-      <Animated.View
-        key={segment}
-        style={{ flex: 1 }}
-        entering={(segment === "done" ? SlideInRight : SlideInLeft)
-          .duration(320)
-          .easing(Easing.bezierFn(...motion.emphasizedDecelerate))}
+      <View
+        style={{ flex: 1, overflow: "hidden" }}
+        onLayout={(e) => setPagerWidth(e.nativeEvent.layout.width)}
       >
-        <LegendList
-          onScrollBeginDrag={scrollStarted}
-          onScrollEndDrag={scrollStopped}
-          onMomentumScrollBegin={scrollStarted}
-          onMomentumScrollEnd={scrollStopped}
-          data={groups}
-          keyExtractor={(g) => (g.length > 1 ? `series:${List.seriesName(g)}` : g[0]!.key)}
-          estimatedItemSize={106}
-          contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 110 }}
-          ListHeaderComponent={
-            <View>
-              {!settings.tmdbKey ? (
-                <Pressable
-                  onPress={() => navigation.navigate("Settings")}
-                  className="mx-3 mb-2 flex-row items-center gap-3 rounded-3xl bg-surface-2 px-4 py-3 active:opacity-80"
-                >
-                  <KeyRound size={20} color={colors.accent} />
-                  <Text className="flex-1 text-[14px] leading-5 text-ink">
-                    Add a free TMDB key to see where each title streams in your country.
-                  </Text>
-                  <ChevronRight size={18} color={colors.muted} />
-                </Pressable>
-              ) : null}
-            </View>
-          }
-          ListEmptyComponent={
-            list.length ? (
-              segment === "todo" ? (
-                <EmptyState
-                  icon={Tv}
-                  title="Everything is watched"
-                  body="Nice. Add something new with the + button."
-                />
-              ) : (
-                <EmptyState
-                  icon={Tv}
-                  title="Nothing watched yet"
-                  body="Swipe a title left in To watch to mark it watched."
-                />
-              )
-            ) : (
-              <EmptyState
-                icon={Bookmark}
-                title="Your watchlist is empty"
-                body="Tap the + button to add a movie or show."
-              />
-            )
-          }
-          renderItem={({ item: g }) => {
-            if (g.length === 1) return row(g[0]!);
-            const name = List.seriesName(g);
-            return (
-              <SeriesRow
-                name={name}
-                items={g}
-                open={openSeries.has(name)}
-                onToggle={() => {
-                  if (tapIsReal()) toggleSeries(name);
-                }}
-              >
-                {g.map(row)}
-              </SeriesRow>
-            );
-          }}
-        />
-      </Animated.View>
+        <GestureDetector gesture={pagerPan}>
+          <Animated.View
+            style={[
+              { flex: 1, flexDirection: "row", width: pagerWidth * PAGES.length },
+              pagerStyle,
+            ]}
+          >
+            {pagerWidth
+              ? PAGES.map((seg) => (
+                  <View key={seg} style={{ width: pagerWidth }}>
+                    <LegendList
+                      onScrollBeginDrag={scrollStarted}
+                      onScrollEndDrag={scrollStopped}
+                      onMomentumScrollBegin={scrollStarted}
+                      onMomentumScrollEnd={scrollStopped}
+                      data={List.groupSeries(List.visible(list, seg, settings.sort))}
+                      keyExtractor={(g) =>
+                        g.length > 1 ? `series:${List.seriesName(g)}` : g[0]!.key
+                      }
+                      estimatedItemSize={106}
+                      contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 110 }}
+                      ListHeaderComponent={
+                        !settings.tmdbKey ? (
+                          <Pressable
+                            onPress={() => navigation.navigate("Settings")}
+                            className="mx-3 mb-2 flex-row items-center gap-3 rounded-3xl bg-surface-2 px-4 py-3 active:opacity-80"
+                          >
+                            <KeyRound size={20} color={colors.accent} />
+                            <Text className="flex-1 text-[14px] leading-5 text-ink">
+                              Add a free TMDB key to see where each title streams in your country.
+                            </Text>
+                            <ChevronRight size={18} color={colors.muted} />
+                          </Pressable>
+                        ) : null
+                      }
+                      ListEmptyComponent={
+                        !list.length ? (
+                          <EmptyState
+                            icon={Bookmark}
+                            title="Your watchlist is empty"
+                            body="Tap the + button to add a movie or show."
+                          />
+                        ) : seg === "todo" ? (
+                          <EmptyState
+                            icon={Tv}
+                            title="Everything is watched"
+                            body="Nice. Add something new with the + button."
+                          />
+                        ) : (
+                          <EmptyState
+                            icon={Tv}
+                            title="Nothing watched yet"
+                            body="Swipe a title left in To watch to mark it watched."
+                          />
+                        )
+                      }
+                      renderItem={({ item: g }) => {
+                        if (g.length === 1) return row(g[0]!);
+                        const name = List.seriesName(g);
+                        return (
+                          <SeriesRow
+                            name={name}
+                            items={g}
+                            open={openSeries.has(name)}
+                            onToggle={() => {
+                              if (tapIsReal()) toggleSeries(name);
+                            }}
+                          >
+                            {g.map(row)}
+                          </SeriesRow>
+                        );
+                      }}
+                    />
+                  </View>
+                ))
+              : null}
+          </Animated.View>
+        </GestureDetector>
+      </View>
       <View
         style={{ position: "absolute", left: 20, bottom: insets.bottom + 20 }}
         className="rounded-full shadow-lg"

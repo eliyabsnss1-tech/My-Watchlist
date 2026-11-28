@@ -27,11 +27,10 @@ export interface SwipeRowProps {
   readonly left: SwipeAction;
   readonly onSwipe: (direction: "right" | "left") => void;
   /**
-   * This direction flips the page instead of moving the row: the row springs back and
-   * `onPage` runs once the drag passes a short distance.
+   * The only direction this row reacts to. A drag the other way is left to whatever is around
+   * the row (the Watchlist's page swipe).
    */
-  readonly pageSide?: "right" | "left";
-  readonly onPage?: () => void;
+  readonly only?: "right" | "left";
   /** As soon as a swipe is let go: the row's center on screen, for showing where it goes. */
   readonly onLaunch?: (
     direction: "right" | "left",
@@ -41,7 +40,8 @@ export interface SwipeRowProps {
 }
 
 let lastSwipeAt = -Infinity;
-const markSwipe = () => {
+/** Call when any drag gesture (a row's, or the page swipe around it) moves, so the release isn't a tap. */
+export const markSwipe = () => {
   lastSwipeAt = performance.now();
 };
 /** True right after a row was dragged, so the release doesn't also count as a tap. */
@@ -57,7 +57,6 @@ const commitDistance = (width: number) => {
   return Math.min(160, width * 0.4);
 };
 const POP = { duration: 140 };
-const PAGE_SHARE = 0.6; // flipping the page needs a shorter drag than moving a title
 const CORNER = 28; // the row's corner radius
 const LABEL_W = 200; // fixed, so the label is uncovered as the gap opens instead of squeezed
 // Built once here: the gesture callbacks run on the UI thread and can't call plain JS helpers.
@@ -85,15 +84,7 @@ function ActionLabel({
   );
 }
 
-export function SwipeRow({
-  right,
-  left,
-  onSwipe,
-  onLaunch,
-  pageSide,
-  onPage,
-  children,
-}: SwipeRowProps) {
+export function SwipeRow({ right, left, onSwipe, onLaunch, only, children }: SwipeRowProps) {
   const drag = useSharedValue(0);
   const pop = useSharedValue(0);
   // What the row shows: a resisted fraction of the finger, and the full finger once popped.
@@ -107,11 +98,15 @@ export function SwipeRow({
   const launch = (direction: "right" | "left") =>
     wrap.current?.measureInWindow((x, y, w, h) => onLaunch?.(direction, { x, y, w, h }));
   const commit = (direction: "right" | "left") => onSwipe(direction);
-  const page = () => onPage?.();
   const buzz = () => haptic("medium");
 
   const pan = usePanGesture({
-    activeOffsetX: [-START_DISTANCE, START_DISTANCE],
+    activeOffsetX:
+      only === "left"
+        ? -START_DISTANCE
+        : only === "right"
+          ? START_DISTANCE
+          : [-START_DISTANCE, START_DISTANCE],
     failOffsetY: [-12, 12],
     onActivate: () => {
       "worklet";
@@ -120,9 +115,7 @@ export function SwipeRow({
     onUpdate: (e) => {
       "worklet";
       drag.value = e.translationX;
-      const toPage = (e.translationX > 0 ? "right" : "left") === pageSide;
-      const reach = commitDistance(width.value) * (toPage ? PAGE_SHARE : 1);
-      const nowArmed = Math.abs(e.translationX) > reach;
+      const nowArmed = Math.abs(e.translationX) > commitDistance(width.value);
       if (nowArmed !== armed.value) {
         armed.value = nowArmed;
         pop.value = withTiming(nowArmed ? 1 : 0, POP);
@@ -139,17 +132,6 @@ export function SwipeRow({
         Math.sign(v) === Math.sign(tx);
       armed.value = false;
       const direction = tx > 0 ? "right" : "left";
-      if (direction === pageSide) {
-        // Flip the page: the row itself stays put.
-        const far = Math.abs(tx) > commitDistance(width.value) * PAGE_SHARE;
-        drag.value = withTiming(0, { duration: 320, easing: SNAP_BACK });
-        pop.value = withTiming(0, POP);
-        if (!e.canceled && (far || flung)) {
-          scheduleOnRN(markSwipe);
-          scheduleOnRN(page);
-        }
-        return;
-      }
       if (e.canceled || !(Math.abs(tx) > commitDistance(width.value) || flung)) {
         drag.value = withTiming(0, { duration: 320, easing: SNAP_BACK });
         pop.value = withTiming(0, POP);
