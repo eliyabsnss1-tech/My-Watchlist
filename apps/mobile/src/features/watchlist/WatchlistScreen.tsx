@@ -53,13 +53,12 @@ const WATCHED: SwipeAction = { label: "Watched", icon: Check, color: colors.ok }
 const UNWATCH: SwipeAction = { label: "To watch", icon: RotateCcw, color: colors.accent };
 
 type Segment = "todo" | "done";
-// The two pages side by side, left to right. Watched sits on the left because a rightward swipe
-// in To watch brings it in; on a row, the same swipe marks that title watched.
-const PAGES: ReadonlyArray<Segment> = ["done", "todo"];
+// The two pages side by side, left to right, in the same order as the tabs.
+const PAGES: ReadonlyArray<Segment> = ["todo", "done"];
 const pageIndex = (s: Segment) => PAGES.indexOf(s);
 const SLIDE = { duration: 380, easing: Easing.bezier(...motion.emphasizedDecelerate) };
 const PAGE_FLING = 600;
-const PAGE_START = 40;
+const PAGE_START = 20;
 
 type Point = { readonly x: number; readonly y: number };
 type Rect = Point & { readonly w: number; readonly h: number };
@@ -112,15 +111,14 @@ export function WatchlistScreen() {
     setSegment(s);
     page.set(withTiming(pageIndex(s), SLIDE));
   };
-  // To watch flips on a rightward drag, Watched on a leftward one. Rows use the same direction
-  // to move their title, so the page only takes drags that don't start on a row.
-  const toward = segment === "todo" ? 1 : -1;
+  // To watch flips on a right-to-left drag, Watched on a left-to-right one, anywhere on the page.
+  // Rows move their title the other way, so the two never compete.
+  const toward = segment === "todo" ? -1 : 1;
   const other: Segment = segment === "todo" ? "done" : "todo";
   // Worked out here: the gesture callbacks run on the UI thread and can't call plain JS helpers
   // (calling pageIndex() there is what crashed the app).
   const otherIndex = pageIndex(other);
   const pagerPan = usePanGesture({
-    // Longer than a row's start distance, so a drag that starts on a row moves that row.
     activeOffsetX: PAGE_START * toward,
     failOffsetY: [-12, 12],
     onActivate: () => {
@@ -257,8 +255,8 @@ export function WatchlistScreen() {
             value={segment}
             onChange={goTo}
             options={[
-              { value: "done", label: `Watched · ${list.length - todo}` },
               { value: "todo", label: `To watch · ${todo}` },
+              { value: "done", label: `Watched · ${list.length - todo}` },
             ]}
           />
         </View>
