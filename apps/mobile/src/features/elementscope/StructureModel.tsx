@@ -64,7 +64,7 @@ export function StructureModel({ result, prepared, onOpenElement }: StructureMod
       <Animated.View
         key={`${sel.zone}-${sel.el}`}
         entering={FadeIn.duration(260)}
-        className="mt-3.5 min-h-17 rounded-[18px] bg-surface-2 px-4 py-3.5"
+        className="mt-3.5 min-h-17 rounded-xl bg-surface-2 px-4 py-3.5"
       >
         {zone ? (
           <>

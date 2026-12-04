@@ -65,7 +65,7 @@ export function ElementSheet() {
     <Sheet>
       <View className="mb-4 flex-row items-center gap-4">
         <View
-          className="size-[88px] items-center justify-center rounded-[22px]"
+          className="size-[88px] items-center justify-center rounded-2xl"
           style={{ backgroundColor: e.color }}
         >
           <Text
@@ -96,7 +96,7 @@ export function ElementSheet() {
       </View>
 
       {item && prepared ? (
-        <View className="mb-3.5 rounded-[18px] bg-surface-2 px-4 py-3">
+        <View className="mb-3.5 rounded-xl bg-surface-2 px-4 py-3">
           <Text className="text-[14px] font-semibold leading-[21px] text-ink">
             In this item · {Engine.fmtPct(share(prepared, item))} {ofWhat(prepared)}
           </Text>

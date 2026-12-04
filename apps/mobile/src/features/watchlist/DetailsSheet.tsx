@@ -25,7 +25,7 @@ import { makeSnack, snackAtom } from "../../components/ui/Snackbar";
 import { cn } from "../../lib/cn";
 import { haptic } from "../../lib/haptics";
 import { openFresh } from "../../lib/openFresh";
-import { useColors } from "../../theme";
+import { useColors, useCorners } from "../../theme";
 import { fmtDate, fmtRuntime, isFuture, year } from "../../lib/time";
 import type { WatchlistParamList } from "../../navigation-types";
 import type { TitleRef } from "./Catalog";
@@ -111,6 +111,7 @@ function ProviderGroup({
   readonly title: string;
   readonly pages: TitlePages;
 }) {
+  const corners = useCorners();
   if (!entries.length) return null;
   return (
     <View className="mb-4">
@@ -129,10 +130,10 @@ function ProviderGroup({
               {logo ? (
                 <Image
                   source={{ uri: `${TMDB_IMG}w154${logo}` }}
-                  style={{ width: 52, height: 52, borderRadius: 14 }}
+                  style={{ width: 52, height: 52, borderRadius: 14 * corners }}
                 />
               ) : (
-                <View className="size-[52px] items-center justify-center rounded-[14px] bg-white/12">
+                <View className="size-[52px] items-center justify-center rounded-tile bg-white/12">
                   <Text className="text-[18px] font-bold text-ink">{name.charAt(0)}</Text>
                 </View>
               )}

@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
+import { Block, BLOCK_KINDS } from "../../components/ui/Blocks";
 import { Button } from "../../components/ui/Button";
 import { Screen } from "../../components/ui/Screen";
 import { SettingsGroup } from "../../components/ui/SettingsGroup";
@@ -46,7 +47,7 @@ export function AppSettingsScreen() {
       >
         <SettingsGroup title="Theme">
           {THEME_NAMES.map((name) => {
-            const { label, fontName, font } = THEMES[name];
+            const { label, fontName, font, blocks } = THEMES[name];
             const palette = PALETTES[name];
             const selected = name === theme;
             return (
@@ -81,13 +82,17 @@ export function AppSettingsScreen() {
                     {fontName}
                   </Text>
                   <View className="mt-0.5 flex-row gap-1.5">
-                    {[palette.primary, palette.accent, palette.surface3, palette.ink].map((c) => (
-                      <View
-                        key={c}
-                        style={{ backgroundColor: c }}
-                        className="size-3.5 rounded-full"
-                      />
-                    ))}
+                    {blocks
+                      ? BLOCK_KINDS.map((kind) => <Block key={kind} kind={kind} size={14} />)
+                      : [palette.primary, palette.accent, palette.surface3, palette.ink].map(
+                          (c) => (
+                            <View
+                              key={c}
+                              style={{ backgroundColor: c }}
+                              className="size-3.5 rounded-full"
+                            />
+                          ),
+                        )}
                   </View>
                 </View>
                 <View

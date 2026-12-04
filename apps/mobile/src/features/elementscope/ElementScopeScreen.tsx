@@ -75,7 +75,7 @@ export function ElementScopeScreen() {
         <Animated.View
           key={query}
           entering={FadeInDown.duration(420)}
-          className="mx-4 rounded-[32px] bg-surface px-5 pb-6 pt-6"
+          className="mx-4 rounded-4xl bg-surface px-5 pb-6 pt-6"
         >
           {body}
         </Animated.View>

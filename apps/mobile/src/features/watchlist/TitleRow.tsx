@@ -8,7 +8,7 @@ import { Poster } from "../../components/ui/Poster";
 import { cn } from "../../lib/cn";
 import { haptic } from "../../lib/haptics";
 import { fmtDate, fmtRuntime, isFuture, year } from "../../lib/time";
-import { useColors, type Colors } from "../../theme";
+import { useColors, useCorners, type Colors } from "../../theme";
 import { REGIONS, type SavedTitle, type Settings } from "./model";
 import { Text } from "../../components/ui/Text";
 
@@ -164,6 +164,7 @@ function Fact({
  */
 export function TitleRow({ item, settings, onOpen, onDelete }: TitleRowProps) {
   const colors = useColors();
+  const corners = useCorners();
   const movie = item.type === "movie";
   const yr = year(item.date);
   const length = movie
@@ -221,7 +222,11 @@ export function TitleRow({ item, settings, onOpen, onDelete }: TitleRowProps) {
         </Text>
         <View className="mt-1.5 h-5 flex-row items-center gap-1.5">
           {where.logos.map((uri) => (
-            <Image key={uri} source={{ uri }} style={{ width: 18, height: 18, borderRadius: 5 }} />
+            <Image
+              key={uri}
+              source={{ uri }}
+              style={{ width: 18, height: 18, borderRadius: 5 * corners }}
+            />
           ))}
           <Text
             numberOfLines={1}

@@ -31,18 +31,22 @@ const FONTS = {
   typewriter: Platform.select({ android: "monospace", default: "'Courier New', monospace" }),
 };
 
-/** Each theme: its colors and optionally its own font. */
+/** Each theme: its colors, optionally its own font, and how round its corners are (1 = normal, 0 = square). */
 export const THEMES = {
   blue: {
     label: "Blue",
     fontName: "Normal font",
     font: undefined,
+    corners: 1,
+    blocks: false,
     palette: BLUE,
   },
   purple: {
     label: "Purple",
     fontName: "Serif font",
     font: FONTS.serif,
+    corners: 1,
+    blocks: false,
     palette: {
       bg: "#07040f",
       surface: "#110a1f",
@@ -60,6 +64,8 @@ export const THEMES = {
     label: "Green",
     fontName: "Condensed font",
     font: FONTS.condensed,
+    corners: 1,
+    blocks: false,
     palette: {
       bg: "#020a07",
       surface: "#07140f",
@@ -77,6 +83,8 @@ export const THEMES = {
     label: "Sunset",
     fontName: "Typewriter font",
     font: FONTS.typewriter,
+    corners: 1,
+    blocks: false,
     palette: {
       bg: "#0d0702",
       surface: "#1a0f06",
@@ -90,10 +98,31 @@ export const THEMES = {
       accent: "#fdba74",
     },
   },
+  blocks: {
+    label: "Blocks",
+    fontName: "Pixel font",
+    font: "PixelifySans_400Regular",
+    corners: 0,
+    blocks: true,
+    palette: {
+      bg: "#12100c",
+      surface: "#26211a",
+      surface2: "#332c23",
+      surface3: "#433a2e",
+      line: "#54483a",
+      ink: "#f4efe4",
+      muted: "#b8aa92",
+      primary: "#5aa834",
+      primaryStrong: "#3f8122",
+      accent: "#9ad66c",
+    },
+  },
   black: {
     label: "Black",
     fontName: "Normal font",
     font: undefined,
+    corners: 1,
+    blocks: false,
     palette: {
       ...BLUE,
       bg: "#000000",
@@ -113,6 +142,7 @@ export const THEME_NAMES = [
   "purple",
   "green",
   "sunset",
+  "blocks",
   "black",
 ] as const satisfies ReadonlyArray<ThemeName>;
 
@@ -147,18 +177,29 @@ export const useThemeName = () => useAtomValue(themeAtom);
 /** The current theme's font, or undefined for the system font. */
 export const useFont = (): string | undefined => THEMES[useAtomValue(themeAtom)].font;
 
+/** Scale for corner radii set in JS: `borderRadius: 28 * corners`. */
+export const useCorners = () => THEMES[useAtomValue(themeAtom)].corners;
+
+/** Whether the current theme draws pixel blocks. */
+export const useBlocks = () => THEMES[useAtomValue(themeAtom)].blocks;
+
+// Keep in step with the radii in src/global.css.
+const RADII = { md: 6, lg: 8, tile: 14, xl: 18, "2xl": 22, "3xl": 28, "4xl": 32, full: 9999 };
+
 let applied: ThemeName = "blue";
 
-/** Points the className colors (`bg-surface`, `text-primary`, …) at one theme. */
+/** Points the className colors (`bg-surface`, `text-primary`, …) and corner radii at one theme. */
 export const applyTheme = (name: ThemeName) => {
   if (name === applied) return;
   applied = name;
-  const vars = Object.fromEntries(
-    Object.entries(THEMES[name].palette).map(([k, v]) => [
+  const { palette, corners } = THEMES[name];
+  const vars = Object.fromEntries([
+    ...Object.entries(palette).map(([k, v]) => [
       `--color-${k.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`)}`,
       v,
     ]),
-  );
+    ...Object.entries(RADII).map(([k, v]) => [`--radius-${k}`, v * corners]),
+  ]);
   for (const theme of ["light", "dark"] as const) Uniwind.updateCSSVariables(theme, vars);
 };
 

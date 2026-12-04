@@ -7,9 +7,11 @@ import { Pressable, ScrollView, View } from "react-native";
 import { AppBar } from "../../components/ui/AppBar";
 import { AppText } from "../../components/ui/AppText";
 import { IconButton } from "../../components/ui/IconButton";
+import { BlockTexture } from "../../components/ui/Blocks";
 import { Screen } from "../../components/ui/Screen";
 import type { RootParamList } from "../../navigation-types";
 import { SECTIONS, type Section } from "../../sections";
+import { useBlocks, useCorners } from "../../theme";
 import { listAtom } from "../watchlist/state";
 import { Text } from "../../components/ui/Text";
 
@@ -30,6 +32,8 @@ function Tile({
   readonly onPress: () => void;
 }) {
   const Icon = section.icon;
+  const corners = useCorners();
+  const blocks = useBlocks();
   return (
     <Pressable
       accessibilityRole="button"
@@ -41,8 +45,14 @@ function Tile({
         colors={section.gradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={{ borderRadius: 28, padding: 16, minHeight: 196, justifyContent: "space-between" }}
+        style={{
+          borderRadius: 28 * corners,
+          padding: 16,
+          minHeight: 196,
+          justifyContent: "space-between",
+        }}
       >
+        {blocks ? <BlockTexture opacity={0.18} /> : null}
         <View className="size-12 items-center justify-center rounded-2xl bg-white/20">
           <Icon size={26} color="#ffffff" strokeWidth={2.2} />
         </View>

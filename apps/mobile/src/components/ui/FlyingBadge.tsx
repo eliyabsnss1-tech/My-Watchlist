@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react-native";
 import Animated, { Easing, withDelay, withSequence, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { motion } from "../../theme";
+import { motion, useCorners } from "../../theme";
 import { Text } from "./Text";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -39,6 +39,7 @@ export function FlyingBadge({
 }) {
   const { from, target, color } = flight;
   const Icon = flight.icon;
+  const corners = useCorners();
   // The copy is drawn at the row's size and scaled, so it can become any shape.
   const dx = target.x + target.w / 2 - (from.x + from.w / 2);
   const dy = target.y + target.h / 2 - (from.y + from.h / 2);
@@ -117,7 +118,7 @@ export function FlyingBadge({
           top: from.y,
           width: from.w,
           height: from.h,
-          borderRadius: 28,
+          borderRadius: 28 * corners,
           backgroundColor: `${color}66`,
           borderWidth: 2,
           borderColor: color,
@@ -133,7 +134,7 @@ export function FlyingBadge({
           top: target.y,
           width: target.w,
           height: target.h,
-          borderRadius: target.radius,
+          borderRadius: target.radius * corners,
           borderWidth: 2.5,
           borderColor: color,
           backgroundColor: `${color}40`,
@@ -149,7 +150,7 @@ export function FlyingBadge({
           top: target.y - 14,
           width: 52,
           height: 26,
-          borderRadius: 13,
+          borderRadius: 13 * corners,
           backgroundColor: color,
           flexDirection: "row",
           alignItems: "center",
