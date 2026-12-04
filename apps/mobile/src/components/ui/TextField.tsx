@@ -6,7 +6,7 @@ import { useColors, useFont } from "../../theme";
 
 export interface TextFieldProps extends Omit<TextInputProps, "className" | "style"> {
   readonly icon?: LucideIcon;
-  /** When given, the icon turns into an X that calls this while the field has text. */
+  /** When given, an X on the right calls this while the field has text. */
   readonly onClear?: () => void;
   /** Layout only. */
   readonly className?: string;
@@ -19,6 +19,14 @@ export function TextField({ icon: Icon, onClear, className, ...props }: TextFiel
     <View
       className={cn("h-13 flex-row items-center gap-3 rounded-full bg-surface-2 px-4", className)}
     >
+      {Icon ? <Icon size={20} color={colors.muted} strokeWidth={2.2} /> : null}
+      <TextInput
+        placeholderTextColor={colors.muted}
+        selectionColor={colors.primary}
+        className="h-full flex-1 text-[16px] text-ink"
+        {...(font ? { style: { fontFamily: font } } : {})}
+        {...props}
+      />
       {onClear && props.value ? (
         <Pressable
           accessibilityRole="button"
@@ -29,16 +37,7 @@ export function TextField({ icon: Icon, onClear, className, ...props }: TextFiel
         >
           <X size={20} color={colors.ink} strokeWidth={2.4} />
         </Pressable>
-      ) : Icon ? (
-        <Icon size={20} color={colors.muted} strokeWidth={2.2} />
       ) : null}
-      <TextInput
-        placeholderTextColor={colors.muted}
-        selectionColor={colors.primary}
-        className="h-full flex-1 text-[16px] text-ink"
-        {...(font ? { style: { fontFamily: font } } : {})}
-        {...props}
-      />
     </View>
   );
 }
