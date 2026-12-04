@@ -138,9 +138,6 @@ function ProviderGroup({
               >
                 {name}
               </Text>
-              <Text className="text-[11px] font-semibold text-accent">
-                {link.exact ? "Open" : "Search"}
-              </Text>
             </Pressable>
           );
         })}
