@@ -9,7 +9,8 @@ import { Button } from "../../components/ui/Button";
 import { Screen } from "../../components/ui/Screen";
 import { SettingsGroup } from "../../components/ui/SettingsGroup";
 import { makeSnack, snackAtom } from "../../components/ui/Snackbar";
-import { applyTheme, THEME_NAMES, THEMES, themeAtom } from "../../theme";
+import { SceneArt } from "../../components/ui/ThemeScene";
+import { applyTheme, PALETTES, THEME_NAMES, THEMES, themeAtom } from "../../theme";
 import { Text } from "../../components/ui/Text";
 
 /** Settings for the whole app; each app keeps its own settings in its own screen. */
@@ -45,46 +46,66 @@ export function AppSettingsScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 100 }}
       >
         <SettingsGroup title="Theme">
-          <View className="flex-row flex-wrap justify-between">
-            {THEME_NAMES.map((name) => {
-              const { label, palette, font } = THEMES[name];
-              const selected = name === theme;
-              return (
-                <Pressable
-                  key={name}
-                  accessibilityRole="radio"
-                  accessibilityLabel={`${label} theme`}
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    applyTheme(name);
-                    setTheme(name);
-                  }}
-                  className="w-[58px] items-center gap-1.5 active:opacity-70"
-                >
-                  <View
-                    style={{
-                      backgroundColor: palette.surface2,
-                      borderColor: selected ? palette.accent : palette.line,
-                    }}
-                    className="size-12 items-center justify-center rounded-full border-2"
-                  >
-                    <View
-                      style={{ backgroundColor: palette.primary }}
-                      className="size-7 items-center justify-center rounded-full"
-                    >
-                      {selected ? <Check size={16} color="#ffffff" strokeWidth={3} /> : null}
-                    </View>
-                  </View>
+          {THEME_NAMES.map((name) => {
+            const { label, scene, fontName, font } = THEMES[name];
+            const palette = PALETTES[name];
+            const selected = name === theme;
+            return (
+              <Pressable
+                key={name}
+                accessibilityRole="radio"
+                accessibilityLabel={`${label} theme: ${scene}, ${fontName}`}
+                accessibilityState={{ selected }}
+                onPress={() => {
+                  applyTheme(name);
+                  setTheme(name);
+                }}
+                style={{
+                  backgroundColor: palette.bg,
+                  borderColor: selected ? palette.accent : palette.line,
+                }}
+                className="h-[88px] flex-row items-center overflow-hidden rounded-2xl border-2 active:opacity-80"
+              >
+                <View className="h-full w-[52px] py-1.5 pl-2">
+                  <SceneArt name={name} colors={palette} fit="whole" />
+                </View>
+                <View className="flex-1 gap-1 px-3.5">
                   <Text
-                    className={selected ? "text-[12px] text-ink" : "text-[12px] text-muted"}
-                    style={{ fontFamily: font }}
+                    numberOfLines={1}
+                    style={{ color: palette.ink, fontFamily: font }}
+                    className="text-[18px] font-bold"
                   >
                     {label}
                   </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                  <Text
+                    numberOfLines={1}
+                    style={{ color: palette.muted, fontFamily: font }}
+                    className="text-[12.5px]"
+                  >
+                    {`${scene} · ${fontName}`}
+                  </Text>
+                  <View className="mt-0.5 flex-row gap-1.5">
+                    {[palette.primary, palette.accent, palette.surface3, palette.ink].map((c) => (
+                      <View
+                        key={c}
+                        style={{ backgroundColor: c }}
+                        className="size-3.5 rounded-full"
+                      />
+                    ))}
+                  </View>
+                </View>
+                <View
+                  style={{
+                    borderColor: selected ? palette.primary : palette.line,
+                    backgroundColor: selected ? palette.primary : "transparent",
+                  }}
+                  className="mr-4 size-7 items-center justify-center rounded-full border-2"
+                >
+                  {selected ? <Check size={15} color="#ffffff" strokeWidth={3} /> : null}
+                </View>
+              </Pressable>
+            );
+          })}
         </SettingsGroup>
 
         <SettingsGroup title="Updates">

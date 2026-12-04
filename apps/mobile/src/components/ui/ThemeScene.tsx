@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, {
   Circle,
@@ -64,15 +65,15 @@ function Glow({ id, color, opacity }: { id: string; color: string; opacity: numb
   );
 }
 
-function Scene({ name, c }: { name: ThemeName; c: Colors }) {
+function Scene({ name, c, id }: { name: ThemeName; c: Colors; id: string }) {
   switch (name) {
     case "blue":
       return (
         <>
           <Defs>
-            <Glow id="top" color={c.primary} opacity={0.32} />
+            <Glow id={`${id}top`} color={c.primary} opacity={0.32} />
           </Defs>
-          <Circle cx={W / 2} cy={-40} r={360} fill="url(#top)" />
+          <Circle cx={W / 2} cy={-40} r={360} fill={`url(#${id}top)`} />
           {WAVES.map((d, i) => (
             <Path key={d} d={d} fill={c.primary} opacity={0.05 + i * 0.03} />
           ))}
@@ -82,11 +83,11 @@ function Scene({ name, c }: { name: ThemeName; c: Colors }) {
       return (
         <>
           <Defs>
-            <Glow id="nebula" color={c.primary} opacity={0.3} />
-            <Glow id="haze" color={c.accent} opacity={0.12} />
+            <Glow id={`${id}nebula`} color={c.primary} opacity={0.3} />
+            <Glow id={`${id}haze`} color={c.accent} opacity={0.12} />
           </Defs>
-          <Circle cx={W * 0.85} cy={120} r={260} fill="url(#nebula)" />
-          <Circle cx={W * 0.1} cy={H * 0.55} r={220} fill="url(#haze)" />
+          <Circle cx={W * 0.85} cy={120} r={260} fill={`url(#${id}nebula)`} />
+          <Circle cx={W * 0.1} cy={H * 0.55} r={220} fill={`url(#${id}haze)`} />
           {STARS.map((s) => (
             <Circle key={`${s.x},${s.y}`} cx={s.x} cy={s.y} r={s.size} fill={c.ink} opacity={s.o} />
           ))}
@@ -96,9 +97,9 @@ function Scene({ name, c }: { name: ThemeName; c: Colors }) {
       return (
         <>
           <Defs>
-            <Glow id="mist" color={c.accent} opacity={0.14} />
+            <Glow id={`${id}mist`} color={c.accent} opacity={0.14} />
           </Defs>
-          <Circle cx={W / 2} cy={560} r={330} fill="url(#mist)" />
+          <Circle cx={W / 2} cy={560} r={330} fill={`url(#${id}mist)`} />
           {PINES.map((d, i) => (
             <Path key={d} d={d} fill={c.primary} opacity={0.07 + i * 0.05} />
           ))}
@@ -108,17 +109,17 @@ function Scene({ name, c }: { name: ThemeName; c: Colors }) {
       return (
         <>
           <Defs>
-            <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <LinearGradient id={`${id}sky`} x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={c.primary} stopOpacity={0.3} />
               <Stop offset="0.5" stopColor={c.primary} stopOpacity={0} />
             </LinearGradient>
-            <LinearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+            <LinearGradient id={`${id}sun`} x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={c.accent} stopOpacity={0.45} />
               <Stop offset="1" stopColor={c.primaryStrong} stopOpacity={0.2} />
             </LinearGradient>
           </Defs>
-          <Rect width={W} height={H} fill="url(#sky)" />
-          <Circle cx={W * 0.72} cy={700} r={110} fill="url(#sun)" />
+          <Rect width={W} height={H} fill={`url(#${id}sky)`} />
+          <Circle cx={W * 0.72} cy={700} r={110} fill={`url(#${id}sun)`} />
           {[640, 668, 692, 712, 730, 746].map((y, i) => (
             <Rect key={y} x={0} y={y} width={W} height={2 + i} fill={c.bg} />
           ))}
@@ -131,21 +132,39 @@ function Scene({ name, c }: { name: ThemeName; c: Colors }) {
   }
 }
 
+/** One theme's still scene: `cover` fills its box (cropped), `whole` shows all of it. */
+export function SceneArt({
+  name,
+  colors,
+  fit = "cover",
+}: {
+  readonly name: ThemeName;
+  readonly colors: Colors;
+  readonly fit?: "cover" | "whole";
+}) {
+  // Several scenes can share a page (the theme previews); gradient ids must not collide.
+  const id = `s${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  if (name === "black") return null;
+  return (
+    <Svg
+      width="100%"
+      height="100%"
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio={fit === "cover" ? "xMidYMid slice" : "xMidYMid meet"}
+    >
+      <Scene name={name} c={colors} id={id} />
+    </Svg>
+  );
+}
+
 /** The current theme's still background scene, behind a screen's content. */
 export function ThemeScene() {
   const name = useThemeName();
-  const c = useColors();
+  const colors = useColors();
   if (name === "black") return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg
-        width="100%"
-        height="100%"
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="xMidYMid slice"
-      >
-        <Scene name={name} c={c} />
-      </Svg>
+      <SceneArt name={name} colors={colors} />
     </View>
   );
 }

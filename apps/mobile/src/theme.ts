@@ -33,9 +33,17 @@ const FONTS = {
 
 /** Each theme: colors, a still background scene (see ThemeScene), and optionally its own font. */
 export const THEMES = {
-  blue: { label: "Blue", font: undefined, palette: BLUE },
+  blue: {
+    label: "Blue",
+    scene: "Ocean waves",
+    fontName: "Normal",
+    font: undefined,
+    palette: BLUE,
+  },
   purple: {
     label: "Purple",
+    scene: "Starry night",
+    fontName: "Serif",
     font: FONTS.serif,
     palette: {
       bg: "#07040f",
@@ -52,6 +60,8 @@ export const THEMES = {
   },
   green: {
     label: "Green",
+    scene: "Pine forest",
+    fontName: "Condensed",
     font: FONTS.condensed,
     palette: {
       bg: "#020a07",
@@ -68,6 +78,8 @@ export const THEMES = {
   },
   sunset: {
     label: "Sunset",
+    scene: "Setting sun",
+    fontName: "Typewriter",
     font: FONTS.typewriter,
     palette: {
       bg: "#0d0702",
@@ -84,6 +96,8 @@ export const THEMES = {
   },
   black: {
     label: "Black",
+    scene: "Plain black",
+    fontName: "Normal",
     font: undefined,
     palette: {
       ...BLUE,
@@ -118,7 +132,7 @@ const FIXED = {
 
 export type Colors = typeof BLUE & typeof FIXED;
 
-const PALETTES = Object.fromEntries(
+export const PALETTES = Object.fromEntries(
   THEME_NAMES.map((name) => [name, { ...THEMES[name].palette, ...FIXED }]),
 ) as Record<ThemeName, Colors>;
 
