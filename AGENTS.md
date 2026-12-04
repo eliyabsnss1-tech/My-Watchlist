@@ -41,5 +41,6 @@ The rest of this document is meant to help you navigate the codebase and make ch
 - `pnpm dev` starts Expo; the phone (Expo Go or the installed app) reloads on save. `pnpm web` runs the same app in a browser.
 - Before you push, run `vp check` (format, lint, types) and `vp test`.
 - Shipping to the installed app: `pnpm --filter mobile update` publishes an over-the-air update (EAS Update).
+- Some changes can't ship over the air: a new native module, native config in `app.json`, or a version bump. Those need a new APK the owner downloads and installs by hand. Before making such a change, tell the owner it will need a reinstall and wait for their OK.
 - User data lives on the phone in SQLite (`apps/mobile/src/persistence`). Never change a stored shape without a migration.
 - Conventional commit titles, plain language: `fix(watchlist): swipe no longer opens details`.
