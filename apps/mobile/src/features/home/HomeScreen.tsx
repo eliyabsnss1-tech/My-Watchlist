@@ -1,10 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
+import { Settings } from "lucide-react-native";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { AppBar } from "../../components/ui/AppBar";
 import { AppText } from "../../components/ui/AppText";
+import { IconButton } from "../../components/ui/IconButton";
 import { Screen } from "../../components/ui/Screen";
 import type { RootParamList } from "../../navigation-types";
 import { SECTIONS, type Section } from "../../sections";
@@ -72,7 +74,16 @@ export function HomeScreen() {
 
   return (
     <Screen>
-      <AppBar title="Home" />
+      <AppBar
+        title="Home"
+        leadingActions={
+          <IconButton
+            icon={Settings}
+            label="Settings"
+            onPress={() => navigation.navigate("AppSettings")}
+          />
+        }
+      />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
         <AppText variant="caption" className="mb-4 px-1 text-[15px]">
           {greeting(hour)}

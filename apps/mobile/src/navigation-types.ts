@@ -15,6 +15,7 @@ export type ElementScopeParamList = {
 
 export type RootParamList = {
   Home: undefined;
+  AppSettings: undefined;
   Watchlist: undefined;
   ElementScope: undefined;
 };

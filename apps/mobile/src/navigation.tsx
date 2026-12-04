@@ -7,6 +7,7 @@ import {
 
 import { ElementScopeScreen } from "./features/elementscope/ElementScopeScreen";
 import { ElementSheet } from "./features/elementscope/ElementSheet";
+import { AppSettingsScreen } from "./features/home/AppSettingsScreen";
 import { DrawerContent } from "./features/home/DrawerContent";
 import { HomeScreen } from "./features/home/HomeScreen";
 import { DeletedSheet } from "./features/watchlist/DeletedSheet";
@@ -79,6 +80,8 @@ const Drawer = createDrawerNavigator({
   },
   screens: {
     Home: HomeScreen,
+    // Not in the side menu: opened from the gear on the home screen.
+    AppSettings: { screen: AppSettingsScreen, linking: "settings" },
     Watchlist: { screen: WatchlistStack, linking: "watchlist" },
     ElementScope: ElementScopeStack,
   },
