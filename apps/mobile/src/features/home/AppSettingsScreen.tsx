@@ -9,7 +9,6 @@ import { Button } from "../../components/ui/Button";
 import { Screen } from "../../components/ui/Screen";
 import { SettingsGroup } from "../../components/ui/SettingsGroup";
 import { makeSnack, snackAtom } from "../../components/ui/Snackbar";
-import { SceneArt } from "../../components/ui/ThemeScene";
 import { applyTheme, PALETTES, THEME_NAMES, THEMES, themeAtom } from "../../theme";
 import { Text } from "../../components/ui/Text";
 
@@ -47,14 +46,14 @@ export function AppSettingsScreen() {
       >
         <SettingsGroup title="Theme">
           {THEME_NAMES.map((name) => {
-            const { label, scene, fontName, font } = THEMES[name];
+            const { label, fontName, font } = THEMES[name];
             const palette = PALETTES[name];
             const selected = name === theme;
             return (
               <Pressable
                 key={name}
                 accessibilityRole="radio"
-                accessibilityLabel={`${label} theme: ${scene}, ${fontName}`}
+                accessibilityLabel={`${label} theme, ${fontName}`}
                 accessibilityState={{ selected }}
                 onPress={() => {
                   applyTheme(name);
@@ -64,12 +63,9 @@ export function AppSettingsScreen() {
                   backgroundColor: palette.bg,
                   borderColor: selected ? palette.accent : palette.line,
                 }}
-                className="h-[88px] flex-row items-center overflow-hidden rounded-2xl border-2 active:opacity-80"
+                className="h-[84px] flex-row items-center overflow-hidden rounded-2xl border-2 active:opacity-80"
               >
-                <View className="h-full w-[52px] py-1.5 pl-2">
-                  <SceneArt name={name} colors={palette} fit="whole" />
-                </View>
-                <View className="flex-1 gap-1 px-3.5">
+                <View className="flex-1 gap-1 px-4">
                   <Text
                     numberOfLines={1}
                     style={{ color: palette.ink, fontFamily: font }}
@@ -82,7 +78,7 @@ export function AppSettingsScreen() {
                     style={{ color: palette.muted, fontFamily: font }}
                     className="text-[12.5px]"
                   >
-                    {`${scene} · ${fontName}`}
+                    {fontName}
                   </Text>
                   <View className="mt-0.5 flex-row gap-1.5">
                     {[palette.primary, palette.accent, palette.surface3, palette.ink].map((c) => (

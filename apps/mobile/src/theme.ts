@@ -31,19 +31,17 @@ const FONTS = {
   typewriter: Platform.select({ android: "monospace", default: "'Courier New', monospace" }),
 };
 
-/** Each theme: colors, a still background scene (see ThemeScene), and optionally its own font. */
+/** Each theme: its colors and optionally its own font. */
 export const THEMES = {
   blue: {
     label: "Blue",
-    scene: "Ocean waves",
-    fontName: "Normal",
+    fontName: "Normal font",
     font: undefined,
     palette: BLUE,
   },
   purple: {
     label: "Purple",
-    scene: "Starry night",
-    fontName: "Serif",
+    fontName: "Serif font",
     font: FONTS.serif,
     palette: {
       bg: "#07040f",
@@ -60,8 +58,7 @@ export const THEMES = {
   },
   green: {
     label: "Green",
-    scene: "Pine forest",
-    fontName: "Condensed",
+    fontName: "Condensed font",
     font: FONTS.condensed,
     palette: {
       bg: "#020a07",
@@ -78,8 +75,7 @@ export const THEMES = {
   },
   sunset: {
     label: "Sunset",
-    scene: "Setting sun",
-    fontName: "Typewriter",
+    fontName: "Typewriter font",
     font: FONTS.typewriter,
     palette: {
       bg: "#0d0702",
@@ -96,8 +92,7 @@ export const THEMES = {
   },
   black: {
     label: "Black",
-    scene: "Plain black",
-    fontName: "Normal",
+    fontName: "Normal font",
     font: undefined,
     palette: {
       ...BLUE,
