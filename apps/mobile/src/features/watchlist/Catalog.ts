@@ -5,9 +5,11 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientResponse } from "effect/http";
+import { Platform } from "react-native";
 
 import type { Availability, CatalogItem, MediaType, Settings } from "./model";
 import { likelyProviders } from "./likelyProviders";
+import { titlePagesFrom, type TitlePages } from "./streamingLinks";
 
 const opt = <S extends Schema.Constraint>(schema: S) => Schema.optional(Schema.NullOr(schema));
 
@@ -23,7 +25,7 @@ export class TmdbKeyRejectedError extends Schema.TaggedError<TmdbKeyRejectedErro
 export class CatalogRequestError extends Schema.TaggedError<CatalogRequestError>()(
   "CatalogRequestError",
   {
-    source: Schema.Literals(["tmdb", "itunes", "tvmaze"]),
+    source: Schema.Literals(["tmdb", "itunes", "tvmaze", "wikidata"]),
     cause: Schema.Defect(),
   },
 ) {
@@ -132,6 +134,12 @@ const TvmazeShow = Schema.Struct({
   ),
 });
 const TvmazeSearch = Schema.Array(Schema.Struct({ show: TvmazeShow }));
+
+const SparqlRows = Schema.Struct({
+  results: Schema.Struct({
+    bindings: Schema.Array(Schema.Record(Schema.String, Schema.Struct({ value: Schema.String }))),
+  }),
+});
 
 const https = (url: string | null | undefined) => (url ?? "").replace(/^http:/, "https:");
 const stripHtml = (html: string | null | undefined) =>
@@ -323,6 +331,11 @@ export class Catalog extends Context.Service<
       item: CatalogItem,
       settings: Settings,
     ) => Effect.Effect<ReadonlyArray<CatalogItem>, TmdbKeyRejectedError | CatalogRequestError>;
+    /** The title's own pages on Netflix, Disney+ and HBO Max, as far as Wikidata knows them. */
+    readonly titlePages: (
+      type: MediaType,
+      tmdbId: number,
+    ) => Effect.Effect<TitlePages, CatalogRequestError>;
   }
 >()("mobile/features/watchlist/Catalog") {}
 
@@ -359,11 +372,12 @@ const make = Effect.gen(function* () {
   };
 
   const freeGet = <S extends Schema.Constraint>(
-    source: "itunes" | "tvmaze",
+    source: "itunes" | "tvmaze" | "wikidata",
     url: string,
     schema: S,
+    headers: Record<string, string> = {},
   ) =>
-    client.get(url).pipe(
+    client.get(url, { headers }).pipe(
       Effect.flatMap(HttpClientResponse.schemaBodyJson(schema)),
       noTraceHeaders,
       Effect.mapError((cause) => new CatalogRequestError({ source, cause })),
@@ -557,11 +571,35 @@ const make = Effect.gen(function* () {
       .filter((x) => x.title && x.key !== item.key);
   });
 
+  const titlePages = Effect.fn("Catalog.titlePages")(function* (type: MediaType, id: number) {
+    if (!id) return {};
+    // Wikidata keys titles by TMDB id too: P4947 movies, P4983 shows.
+    const query = `SELECT ?netflix ?disney ?hbo WHERE {
+      ?item wdt:${type === "movie" ? "P4947" : "P4983"} "${id}" .
+      OPTIONAL { ?item wdt:P1874 ?netflix }
+      OPTIONAL { ?item wdt:P13902 ?disney }
+      OPTIONAL { ?item wdt:P8298 ?hbo }
+    }`;
+    const rows = yield* freeGet(
+      "wikidata",
+      `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`,
+      SparqlRows,
+      // Wikimedia turns away generic user agents; browsers won't let a page set one.
+      Platform.OS === "web" ? {} : { "User-Agent": "MyApps/1.0 (personal watchlist app)" },
+    );
+    const values = (name: string) => rows.results.bindings.flatMap((r) => r[name]?.value ?? []);
+    return titlePagesFrom({
+      netflix: values("netflix"),
+      disney: values("disney"),
+      hbo: values("hbo"),
+    });
+  });
+
   const checkTmdbKey = Effect.fn("Catalog.checkTmdbKey")(function* (key: string) {
     yield* tmdbGet("/configuration", {}, key, Schema.Unknown);
   });
 
-  return Catalog.of({ search, details, checkTmdbKey, recommendations });
+  return Catalog.of({ search, details, checkTmdbKey, recommendations, titlePages });
 });
 
 export const layer = Layer.effect(Catalog, make);

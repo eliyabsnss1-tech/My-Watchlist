@@ -27,7 +27,7 @@ import { haptic } from "../../lib/haptics";
 import { colors } from "../../theme";
 import { fmtDate, fmtRuntime, isFuture, year } from "../../lib/time";
 import type { WatchlistParamList } from "../../navigation-types";
-import { REGIONS, type Availability, type CatalogItem } from "./model";
+import { REGIONS, type Availability, type CatalogItem, type MediaType } from "./model";
 import {
   addTitleAtom,
   detailsAtom,
@@ -35,7 +35,9 @@ import {
   listAtom,
   relatedAtom,
   settingsAtom,
+  titlePagesAtom,
 } from "./state";
+import { providerLink, type TitlePages } from "./streamingLinks";
 import { posterUri, TMDB_IMG } from "./TitleRow";
 import { useWatchlistActions } from "./useWatchlistActions";
 
@@ -97,37 +99,92 @@ function Action({
 function ProviderGroup({
   label,
   entries,
+  title,
+  pages,
 }: {
   readonly label: string;
   readonly entries: Availability["stream"];
+  readonly title: string;
+  readonly pages: TitlePages;
 }) {
   if (!entries.length) return null;
   return (
     <View className="mb-4">
       <Text className="mb-2 text-[13px] text-muted">{label}</Text>
       <View className="flex-row flex-wrap gap-4">
-        {entries.map(([name, logo]) => (
-          <View key={name} className="w-[68px] items-center gap-1.5">
-            {logo ? (
-              <Image
-                source={{ uri: `${TMDB_IMG}w154${logo}` }}
-                style={{ width: 52, height: 52, borderRadius: 14 }}
-              />
-            ) : (
-              <View className="size-[52px] items-center justify-center rounded-[14px] bg-white/12">
-                <Text className="text-[18px] font-bold text-ink">{name.charAt(0)}</Text>
-              </View>
-            )}
-            <Text
-              numberOfLines={2}
-              className="text-center text-[11.5px] leading-[14px] text-ink/85"
+        {entries.map(([name, logo]) => {
+          const link = providerLink(name, title, pages);
+          return (
+            <Pressable
+              key={name}
+              accessibilityRole="link"
+              accessibilityLabel={`${link.exact ? "Open" : "Search for"} ${title} on ${name}`}
+              onPress={() => void Linking.openURL(link.url)}
+              className="w-[68px] items-center gap-1.5 active:opacity-60"
             >
-              {name}
-            </Text>
-          </View>
-        ))}
+              {logo ? (
+                <Image
+                  source={{ uri: `${TMDB_IMG}w154${logo}` }}
+                  style={{ width: 52, height: 52, borderRadius: 14 }}
+                />
+              ) : (
+                <View className="size-[52px] items-center justify-center rounded-[14px] bg-white/12">
+                  <Text className="text-[18px] font-bold text-ink">{name.charAt(0)}</Text>
+                </View>
+              )}
+              <Text
+                numberOfLines={2}
+                className="text-center text-[11.5px] leading-[14px] text-ink/85"
+              >
+                {name}
+              </Text>
+              <Text className="text-[11px] font-semibold text-accent">
+                {link.exact ? "Open" : "Search"}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
+  );
+}
+
+/** Every provider TMDB lists for the title, each a button that opens that service at the title. */
+function Providers({
+  prov,
+  title,
+  tmdb,
+  regionName,
+}: {
+  readonly prov: Availability;
+  readonly title: string;
+  readonly tmdb: `${MediaType}-${number}`;
+  readonly regionName: string;
+}) {
+  const result = useAtomValue(titlePagesAtom(tmdb));
+  const pages = AsyncResult.isSuccess(result) ? result.value : {};
+  const likely = prov.likely ?? [];
+  return (
+    <>
+      <ProviderGroup label="Streaming" entries={prov.stream} title={title} pages={pages} />
+      <ProviderGroup label="Probably streaming" entries={likely} title={title} pages={pages} />
+      {likely.length ? (
+        <AppText variant="caption" className="mb-2">
+          {`"Probably": TMDB doesn't track ${likely.map(([n]) => n).join(", ")} in ${regionName}, but this title streams there in most other countries.`}
+        </AppText>
+      ) : null}
+      <ProviderGroup label="Free" entries={prov.free} title={title} pages={pages} />
+      <ProviderGroup
+        label={
+          prov.rent.length && prov.buy.length ? "Rent or buy" : prov.rent.length ? "Rent" : "Buy"
+        }
+        entries={[...prov.rent, ...prov.buy].filter(
+          ([name], i, all) => all.findIndex(([n]) => n === name) === i,
+        )}
+        title={title}
+        pages={pages}
+      />
+    </>
   );
 }
 
@@ -327,28 +384,12 @@ export function DetailsSheet() {
           prov.rent.length ||
           prov.buy.length ||
           prov.likely?.length ? (
-            <>
-              <ProviderGroup label="Streaming" entries={prov.stream} />
-              <ProviderGroup label="Probably streaming" entries={prov.likely ?? []} />
-              {prov.likely?.length ? (
-                <AppText variant="caption" className="mb-2">
-                  {`"Probably": TMDB doesn't track ${prov.likely.map(([n]) => n).join(", ")} in ${REGIONS[settings.region] ?? settings.region}, but this title streams there in most other countries.`}
-                </AppText>
-              ) : null}
-              <ProviderGroup label="Free" entries={prov.free} />
-              <ProviderGroup
-                label={
-                  prov.rent.length && prov.buy.length
-                    ? "Rent or buy"
-                    : prov.rent.length
-                      ? "Rent"
-                      : "Buy"
-                }
-                entries={[...prov.rent, ...prov.buy].filter(
-                  ([name], i, all) => all.findIndex(([n]) => n === name) === i,
-                )}
-              />
-            </>
+            <Providers
+              prov={prov}
+              title={it.title}
+              tmdb={`${it.type}-${it.src === "tmdb" ? it.id : (it.tmdbId ?? 0)}`}
+              regionName={REGIONS[settings.region] ?? settings.region}
+            />
           ) : (
             <AppText variant="caption">
               Not available to stream, rent or buy here right now.
