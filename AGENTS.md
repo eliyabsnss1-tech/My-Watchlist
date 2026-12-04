@@ -42,5 +42,6 @@ The rest of this document is meant to help you navigate the codebase and make ch
 - Before you push, run `vp check` (format, lint, types) and `vp test`.
 - Shipping to the installed app: `pnpm --filter mobile update` publishes an over-the-air update (EAS Update). After publishing, end your message with one plain sentence telling the owner how to get it, e.g. "To get it: open the app, tap the gear at the top right of Home, then Check for updates now."
 - Some changes can't ship over the air: a new native module, native config in `app.json`, or a version bump. Those need a new APK the owner downloads and installs by hand. Before making such a change, tell the owner it will need a reinstall and wait for their OK.
+- The owner is often away from the screen: send them a push notification (one short line) when a task is finished, and whenever you need them to answer or approve something.
 - User data lives on the phone in SQLite (`apps/mobile/src/persistence`). Never change a stored shape without a migration.
 - Conventional commit titles, plain language: `fix(watchlist): swipe no longer opens details`.
