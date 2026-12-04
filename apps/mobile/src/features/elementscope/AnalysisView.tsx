@@ -5,7 +5,6 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { AppText } from "../../components/ui/AppText";
 import { Segmented } from "../../components/ui/Segmented";
 import { cn } from "../../lib/cn";
-import { colors } from "../../theme";
 import * as Engine from "./engine";
 import { Collapsible, Section } from "./parts";
 import { modeAtom, NO_SELECTION, selectionAtom, showAllAtom, type Mode } from "./state";
@@ -15,7 +14,7 @@ const SHOW = 6;
 
 const BASIS = {
   calc: { label: "Calculated", color: "#1f9d6b" },
-  typical: { label: "Typical values", color: colors.primaryStrong },
+  typical: { label: "Typical values", color: "#2a62e8" },
   guess: { label: "Rough guess", color: "#c27a14" },
 } as const;
 

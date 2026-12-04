@@ -1,6 +1,6 @@
 import { useNavigation, type NavigationProp, type ParamListBase } from "@react-navigation/native";
 import { ChevronLeft, Menu } from "lucide-react-native";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { AppText } from "./AppText";
@@ -12,8 +12,8 @@ interface DrawerLike extends NavigationProp<ParamListBase> {
 
 export interface AppBarProps {
   readonly title: string;
-  /** `menu` opens the side menu; `back` pops the current screen; or a button of the screen's own. */
-  readonly leading?: "menu" | "back" | ReactElement;
+  /** `menu` opens the side menu; `back` pops the current screen. */
+  readonly leading?: "menu" | "back";
   readonly actions?: ReactNode;
 }
 
@@ -36,10 +36,8 @@ export function AppBar({ title, leading = "menu", actions }: AppBarProps) {
           label="Open menu"
           onPress={() => findDrawer(navigation)?.openDrawer?.()}
         />
-      ) : leading === "back" ? (
-        <IconButton icon={ChevronLeft} label="Back" onPress={() => navigation.goBack()} />
       ) : (
-        leading
+        <IconButton icon={ChevronLeft} label="Back" onPress={() => navigation.goBack()} />
       )}
       <AppText variant="title" numberOfLines={1} className="flex-1">
         {title}

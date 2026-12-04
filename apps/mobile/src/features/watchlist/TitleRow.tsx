@@ -8,7 +8,7 @@ import { Poster } from "../../components/ui/Poster";
 import { cn } from "../../lib/cn";
 import { haptic } from "../../lib/haptics";
 import { fmtDate, fmtRuntime, isFuture, year } from "../../lib/time";
-import { colors } from "../../theme";
+import { useColors, type Colors } from "../../theme";
 import { REGIONS, type SavedTitle, type Settings } from "./model";
 
 export const TMDB_IMG = "https://image.tmdb.org/t/p/";
@@ -65,17 +65,18 @@ function whereLine(item: SavedTitle, settings: Settings): Where {
   return { kind: "unknown", logos: [], text: "Where to watch: tap to check" };
 }
 
-const WHERE_COLOR: Readonly<Record<Where["kind"], string>> = {
-  stream: colors.ink,
-  likely: colors.ink,
-  shop: colors.ink,
-  coming: colors.star,
-  none: colors.muted,
-  unknown: colors.muted,
+const WHERE_COLOR: Readonly<Record<Where["kind"], keyof Colors>> = {
+  stream: "ink",
+  likely: "ink",
+  shop: "ink",
+  coming: "star",
+  none: "muted",
+  unknown: "muted",
 };
 
 /** The poster's colors glowing from the left of the row and fading to black on the right. */
 export function PosterTint({ uri }: { readonly uri: string }) {
+  const colors = useColors();
   if (!uri) return null;
   return (
     <View
@@ -114,6 +115,7 @@ function TrashButton({
   readonly title: string;
   readonly onDelete: NonNullable<TitleRowProps["onDelete"]>;
 }) {
+  const colors = useColors();
   const ref = useRef<HostInstance>(null);
   return (
     <Pressable
@@ -137,16 +139,17 @@ function TrashButton({
 /** One fact with a small icon in front, e.g. a clock and "1h 28m". */
 function Fact({
   icon: Icon,
-  color = colors.muted,
+  color,
   children,
 }: {
   readonly icon: LucideIcon;
   readonly color?: string;
   readonly children: string;
 }) {
+  const colors = useColors();
   return (
     <View className="flex-row items-center gap-1">
-      <Icon size={12} color={color} strokeWidth={2.4} />
+      <Icon size={12} color={color ?? colors.muted} strokeWidth={2.4} />
       <Text numberOfLines={1} className="text-[12.5px] text-ink/85">
         {children}
       </Text>
@@ -159,6 +162,7 @@ function Fact({
  * rating); the genres or next episode; and where to watch, in plain words.
  */
 export function TitleRow({ item, settings, onOpen, onDelete }: TitleRowProps) {
+  const colors = useColors();
   const movie = item.type === "movie";
   const yr = year(item.date);
   const length = movie
@@ -220,7 +224,7 @@ export function TitleRow({ item, settings, onOpen, onDelete }: TitleRowProps) {
           ))}
           <Text
             numberOfLines={1}
-            style={{ color: WHERE_COLOR[where.kind] }}
+            style={{ color: colors[WHERE_COLOR[where.kind]] }}
             className="flex-1 text-[12.5px] font-semibold"
           >
             {where.text}

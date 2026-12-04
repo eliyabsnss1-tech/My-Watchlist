@@ -1,8 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { DrawerNavigationProp } from "@react-navigation/drawer";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Menu, Settings } from "lucide-react-native";
+import { Settings } from "lucide-react-native";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { AppBar } from "../../components/ui/AppBar";
@@ -60,7 +59,7 @@ function Tile({
 }
 
 export function HomeScreen() {
-  const navigation = useNavigation<DrawerNavigationProp<RootParamList>>();
+  const navigation = useNavigation<NavigationProp<RootParamList>>();
   const list = useAtomValue(listAtom);
   const toWatch = list.filter((x) => !x.watched).length;
   const subtitle = (s: Section) =>
@@ -77,15 +76,12 @@ export function HomeScreen() {
     <Screen>
       <AppBar
         title="Home"
-        leading={
+        actions={
           <IconButton
             icon={Settings}
             label="Settings"
             onPress={() => navigation.navigate("AppSettings")}
           />
-        }
-        actions={
-          <IconButton icon={Menu} label="Open menu" onPress={() => navigation.openDrawer()} />
         }
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>

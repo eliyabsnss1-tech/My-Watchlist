@@ -25,7 +25,7 @@ import { makeSnack, snackAtom } from "../../components/ui/Snackbar";
 import { cn } from "../../lib/cn";
 import { haptic } from "../../lib/haptics";
 import { openFresh } from "../../lib/openFresh";
-import { colors } from "../../theme";
+import { useColors } from "../../theme";
 import { fmtDate, fmtRuntime, isFuture, year } from "../../lib/time";
 import type { WatchlistParamList } from "../../navigation-types";
 import type { TitleRef } from "./Catalog";
@@ -72,6 +72,7 @@ function Action({
   readonly primary?: boolean;
   readonly danger?: boolean;
 }) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -189,6 +190,7 @@ function Providers({
 
 /** The title's own poster, blurred and darkened, so each page takes on its colors. */
 function Backdrop({ uri }: { readonly uri: string }) {
+  const colors = useColors();
   if (!uri) return null;
   return (
     <View
@@ -244,6 +246,7 @@ function MoreLikeThis({ itemKey }: { readonly itemKey: string }) {
 }
 
 export function DetailsSheet() {
+  const colors = useColors();
   const navigation = useNavigation();
   const { key } = useRoute<RouteProp<WatchlistParamList, "Details">>().params;
   const details = useAtomValue(detailsAtom(key));

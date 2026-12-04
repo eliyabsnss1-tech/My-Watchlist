@@ -1,7 +1,12 @@
+import { useAtomValue } from "@effect/atom-react";
+import * as Schema from "effect/Schema";
+import { Atom } from "effect/reactivity";
 import { Uniwind } from "uniwind";
 
+import { runtime } from "./lib/runtime";
+
 // Raw values for places that can't take a className (navigation, icons, gradients, Reanimated).
-// The default matches src/global.css; applyTheme swaps both.
+// The default matches src/global.css; applyTheme swaps the className side.
 const BLUE = {
   bg: "#02050d",
   surface: "#08101f",
@@ -86,8 +91,8 @@ export const THEME_NAMES = [
   "black",
 ] as const satisfies ReadonlyArray<ThemeName>;
 
-export const colors = {
-  ...BLUE,
+/** Colors that stay the same in every theme. */
+const FIXED = {
   onPrimary: "#ffffff",
   ok: "#34d399",
   danger: "#ff6b81",
@@ -95,12 +100,31 @@ export const colors = {
   scrim: "rgba(0, 2, 8, 0.7)",
 };
 
-/** Points `colors` and the className colors (`bg-surface`, `text-primary`, …) at one theme. */
+export type Colors = typeof BLUE & typeof FIXED;
+
+const PALETTES = Object.fromEntries(
+  THEME_NAMES.map((name) => [name, { ...THEMES[name].palette, ...FIXED }]),
+) as Record<ThemeName, Colors>;
+
+/** The color theme of the whole app. */
+export const themeAtom = Atom.kvs({
+  runtime,
+  key: "app.theme",
+  schema: Schema.Literals(THEME_NAMES),
+  defaultValue: () => "blue" as const,
+}).pipe(Atom.keepAlive);
+
+/** Raw colors of the current theme, for places that can't take a className. */
+export const useColors = (): Colors => PALETTES[useAtomValue(themeAtom)];
+
+let applied: ThemeName = "blue";
+
+/** Points the className colors (`bg-surface`, `text-primary`, …) at one theme. */
 export const applyTheme = (name: ThemeName) => {
-  const { palette } = THEMES[name];
-  Object.assign(colors, palette);
+  if (name === applied) return;
+  applied = name;
   const vars = Object.fromEntries(
-    Object.entries(palette).map(([k, v]) => [
+    Object.entries(THEMES[name].palette).map(([k, v]) => [
       `--color-${k.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`)}`,
       v,
     ]),

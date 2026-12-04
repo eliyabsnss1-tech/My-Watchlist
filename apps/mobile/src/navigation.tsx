@@ -1,10 +1,5 @@
 import { createDrawerNavigator } from "@react-navigation/drawer";
-import {
-  createStaticNavigation,
-  DarkTheme,
-  type NavigationState,
-  type Theme,
-} from "@react-navigation/native";
+import { createStaticNavigation, DarkTheme, type Theme } from "@react-navigation/native";
 import {
   createNativeStackNavigator,
   type NativeStackNavigationOptions,
@@ -21,7 +16,7 @@ import { SearchSheet } from "./features/watchlist/SearchSheet";
 import { SettingsScreen } from "./features/watchlist/SettingsScreen";
 import { StatsSheet } from "./features/watchlist/StatsSheet";
 import { WatchlistScreen } from "./features/watchlist/WatchlistScreen";
-import { colors } from "./theme";
+import { useColors } from "./theme";
 
 /** Bottom sheet route: the native sheet gives drag-down-to-close and the back gesture. */
 const sheet = ({ theme }: { theme: Theme }): NativeStackNavigationOptions => ({
@@ -74,7 +69,7 @@ const Drawer = createDrawerNavigator({
     headerShown: false,
     drawerType: "front",
     drawerPosition: "left",
-    overlayColor: colors.scrim,
+    overlayColor: "rgba(0, 2, 8, 0.7)",
     swipeEdgeWidth: 36,
     drawerStyle: {
       backgroundColor: theme.colors.card,
@@ -94,10 +89,8 @@ const Drawer = createDrawerNavigator({
 
 const Navigation = createStaticNavigation(Drawer);
 
-// Kept across a theme change, which remounts the navigation, so it reopens where it was.
-let lastState: NavigationState | undefined;
-
 export function AppNavigation() {
+  const colors = useColors();
   const theme: Theme = {
     ...DarkTheme,
     colors: {
@@ -116,10 +109,6 @@ export function AppNavigation() {
       theme={theme}
       direction="ltr"
       linking={{ enabled: "auto", prefixes: ["myapps://"] }}
-      {...(lastState ? { initialState: lastState } : {})}
-      onStateChange={(state) => {
-        lastState = state;
-      }}
     />
   );
 }

@@ -2,16 +2,16 @@ import { Text, View } from "react-native";
 
 import { AppText } from "../../components/ui/AppText";
 import { Chip } from "../../components/ui/Chip";
-import { colors } from "../../theme";
+import { useColors } from "../../theme";
 import * as Engine from "./engine";
 import { Lines, Section, Stat, StatGrid } from "./parts";
 import { SvgMarkup } from "./SvgMarkup";
 
 const STATUS = {
-  yes: { bg: "rgba(52, 211, 153, 0.15)", fg: colors.ok },
-  part: { bg: "rgba(59, 124, 255, 0.18)", fg: colors.accent },
-  decay: { bg: "rgba(255, 200, 87, 0.18)", fg: colors.star },
-  no: { bg: "rgba(143, 162, 204, 0.16)", fg: colors.muted },
+  yes: { bg: "rgba(52, 211, 153, 0.15)", fg: "ok" },
+  part: { bg: "rgba(59, 124, 255, 0.18)", fg: "accent" },
+  decay: { bg: "rgba(255, 200, 87, 0.18)", fg: "star" },
+  no: { bg: "rgba(143, 162, 204, 0.16)", fg: "muted" },
 } as const;
 
 export interface ParticleViewProps {
@@ -48,6 +48,7 @@ function SearchChips({
 }
 
 export function ParticleView({ particle: p, onSearch }: ParticleViewProps) {
+  const colors = useColors();
   const status = STATUS[p.atoms];
   const svg = Engine.particleSvg(p);
   const counts = Engine.particleCounts(p);
@@ -77,8 +78,8 @@ export function ParticleView({ particle: p, onSearch }: ParticleViewProps) {
         className="mt-2.5 flex-row items-center gap-2 self-start rounded-full px-3.5 py-2"
         style={{ backgroundColor: status.bg }}
       >
-        <View className="size-2 rounded-full" style={{ backgroundColor: status.fg }} />
-        <Text className="text-[13px] font-semibold" style={{ color: status.fg }}>
+        <View className="size-2 rounded-full" style={{ backgroundColor: colors[status.fg] }} />
+        <Text className="text-[13px] font-semibold" style={{ color: colors[status.fg] }}>
           {p.status}
         </Text>
       </View>

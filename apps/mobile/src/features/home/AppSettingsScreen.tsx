@@ -9,8 +9,7 @@ import { Button } from "../../components/ui/Button";
 import { Screen } from "../../components/ui/Screen";
 import { SettingsGroup } from "../../components/ui/SettingsGroup";
 import { makeSnack, snackAtom } from "../../components/ui/Snackbar";
-import { THEME_NAMES, THEMES } from "../../theme";
-import { themeAtom } from "./state";
+import { applyTheme, THEME_NAMES, THEMES, themeAtom } from "../../theme";
 
 /** Settings for the whole app; each app keeps its own settings in its own screen. */
 export function AppSettingsScreen() {
@@ -55,7 +54,10 @@ export function AppSettingsScreen() {
                   accessibilityRole="radio"
                   accessibilityLabel={`${label} theme`}
                   accessibilityState={{ selected }}
-                  onPress={() => setTheme(name)}
+                  onPress={() => {
+                    applyTheme(name);
+                    setTheme(name);
+                  }}
                   className="w-[58px] items-center gap-1.5 active:opacity-70"
                 >
                   <View
@@ -72,11 +74,7 @@ export function AppSettingsScreen() {
                       {selected ? <Check size={16} color="#ffffff" strokeWidth={3} /> : null}
                     </View>
                   </View>
-                  <Text
-                    className={
-                      selected ? "text-[12px] font-semibold text-ink" : "text-[12px] text-muted"
-                    }
-                  >
+                  <Text className={selected ? "text-[12px] text-ink" : "text-[12px] text-muted"}>
                     {label}
                   </Text>
                 </Pressable>

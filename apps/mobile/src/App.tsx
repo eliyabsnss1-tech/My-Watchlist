@@ -7,13 +7,12 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { SnackbarHost } from "./components/ui/Snackbar";
 import { useDeviceSync } from "./features/device/useDeviceSync";
-import { themeAtom } from "./features/home/state";
 import { AppNavigation } from "./navigation";
-import { applyTheme, colors } from "./theme";
+import { applyTheme, THEMES, themeAtom } from "./theme";
 
 export function App() {
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: THEMES.blue.palette.bg }}>
       <SafeAreaProvider>
         <RegistryProvider>
           <StatusBar style="light" />
@@ -27,11 +26,9 @@ export function App() {
 }
 
 function Themed() {
-  const theme = useAtomValue(themeAtom);
-  // Before the screens render: they read `colors` while rendering. Idempotent.
-  applyTheme(theme);
-  // A new theme remounts the screens so everything that read `colors` picks it up.
-  return <AppNavigation key={theme} />;
+  // The saved theme, before the first screen renders; picking one later applies it there.
+  applyTheme(useAtomValue(themeAtom));
+  return <AppNavigation />;
 }
 
 function DeviceSync() {

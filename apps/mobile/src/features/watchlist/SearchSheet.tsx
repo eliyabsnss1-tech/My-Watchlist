@@ -16,7 +16,7 @@ import { TextField } from "../../components/ui/TextField";
 import { haptic } from "../../lib/haptics";
 import { isFuture, year } from "../../lib/time";
 import type { WatchlistParamList } from "../../navigation-types";
-import { colors } from "../../theme";
+import { useColors } from "../../theme";
 import type { CatalogItem } from "./model";
 import {
   addTitleAtom,
@@ -39,6 +39,7 @@ function ResultRow({
   readonly onOpen: () => void;
   readonly onAdd: () => void;
 }) {
+  const colors = useColors();
   const meta = [
     year(item.date) || "TBA",
     item.type === "movie" ? "Movie" : "Show",
@@ -85,6 +86,7 @@ function ResultRow({
 }
 
 export function SearchSheet() {
+  const colors = useColors();
   const navigation = useNavigation<NativeStackNavigationProp<WatchlistParamList>>();
   const [query, setQuery] = useAtom(queryAtom);
   const result = useAtomValue(searchAtom);

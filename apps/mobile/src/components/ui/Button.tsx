@@ -2,16 +2,16 @@ import type { LucideIcon } from "lucide-react-native";
 import { ActivityIndicator, Pressable, Text } from "react-native";
 
 import { cn } from "../../lib/cn";
-import { colors } from "../../theme";
+import { useColors, type Colors } from "../../theme";
 
 const TONES = {
-  primary: { box: "bg-primary", text: "text-on-primary", icon: colors.onPrimary },
-  secondary: { box: "bg-surface-2", text: "text-ink", icon: colors.ink },
-  danger: { box: "bg-surface-2", text: "text-danger", icon: colors.danger },
-  ghost: { box: "bg-transparent", text: "text-accent", icon: colors.accent },
+  primary: { box: "bg-primary", text: "text-on-primary", icon: (c: Colors) => c.onPrimary },
+  secondary: { box: "bg-surface-2", text: "text-ink", icon: (c: Colors) => c.ink },
+  danger: { box: "bg-surface-2", text: "text-danger", icon: (c: Colors) => c.danger },
+  ghost: { box: "bg-transparent", text: "text-accent", icon: (c: Colors) => c.accent },
   /** See-through, for buttons over a picture (a title page's poster backdrop). */
-  glass: { box: "bg-white/12", text: "text-ink", icon: colors.ink },
-  glassDanger: { box: "bg-white/12", text: "text-danger", icon: colors.danger },
+  glass: { box: "bg-white/12", text: "text-ink", icon: (c: Colors) => c.ink },
+  glassDanger: { box: "bg-white/12", text: "text-danger", icon: (c: Colors) => c.danger },
 } as const;
 
 const SIZES = {
@@ -43,6 +43,7 @@ export function Button({
   onPress,
   className,
 }: ButtonProps) {
+  const colors = useColors();
   const t = TONES[tone];
   const s = SIZES[size];
   return (
@@ -60,10 +61,10 @@ export function Button({
       )}
     >
       {loading ? (
-        <ActivityIndicator color={t.icon} />
+        <ActivityIndicator color={t.icon(colors)} />
       ) : (
         <>
-          {Icon ? <Icon size={s.icon} color={t.icon} strokeWidth={2.2} /> : null}
+          {Icon ? <Icon size={s.icon} color={t.icon(colors)} strokeWidth={2.2} /> : null}
           {label ? <Text className={cn("font-semibold", t.text, s.text)}>{label}</Text> : null}
         </>
       )}

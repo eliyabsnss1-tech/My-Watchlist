@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { cn } from "../../lib/cn";
-import { colors } from "../../theme";
+import { useColors } from "../../theme";
 
 export interface DropdownProps<T extends string> {
   readonly options: Readonly<Record<T, string>>;
@@ -15,6 +15,7 @@ export interface DropdownProps<T extends string> {
 
 /** A field showing the current choice; tap it to open the list of choices right below. */
 export function Dropdown<T extends string>({ options, value, onChange, label }: DropdownProps<T>) {
+  const colors = useColors();
   const [open, setOpen] = useState(false);
   return (
     <View>
