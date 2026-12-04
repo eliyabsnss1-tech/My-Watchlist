@@ -28,7 +28,8 @@ import { openFresh } from "../../lib/openFresh";
 import { colors } from "../../theme";
 import { fmtDate, fmtRuntime, isFuture, year } from "../../lib/time";
 import type { WatchlistParamList } from "../../navigation-types";
-import { REGIONS, type Availability, type CatalogItem, type MediaType } from "./model";
+import type { TitleRef } from "./Catalog";
+import { REGIONS, type Availability, type CatalogItem } from "./model";
 import {
   addTitleAtom,
   detailsAtom,
@@ -151,15 +152,15 @@ function ProviderGroup({
 function Providers({
   prov,
   title,
-  tmdb,
+  titleRef,
   regionName,
 }: {
   readonly prov: Availability;
   readonly title: string;
-  readonly tmdb: `${MediaType}-${number}`;
+  readonly titleRef: TitleRef;
   readonly regionName: string;
 }) {
-  const result = useAtomValue(titlePagesAtom(tmdb));
+  const result = useAtomValue(titlePagesAtom(titleRef));
   const pages = AsyncResult.isSuccess(result) ? result.value : {};
   const likely = prov.likely ?? [];
   return (
@@ -385,7 +386,12 @@ export function DetailsSheet() {
             <Providers
               prov={prov}
               title={it.title}
-              tmdb={`${it.type}-${it.src === "tmdb" ? it.id : (it.tmdbId ?? 0)}`}
+              titleRef={{
+                type: it.type,
+                tmdbId: it.src === "tmdb" ? it.id : (it.tmdbId ?? 0),
+                title: it.title,
+                region: settings.region,
+              }}
               regionName={REGIONS[settings.region] ?? settings.region}
             />
           ) : (

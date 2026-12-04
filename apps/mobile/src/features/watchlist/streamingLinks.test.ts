@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 
-import { providerLink, titlePagesFrom } from "./streamingLinks";
+import { hboPageFrom, providerLink, titlePagesFrom } from "./streamingLinks";
 
 const UUID = "b1113b51-d27b-4941-a0d4-bc2826158464";
 const none = { netflix: [], disney: [], hbo: [] };
@@ -54,5 +54,24 @@ describe("provider links", () => {
       providerLink("Shahid VIP", "Dune", {}).url,
       "https://www.google.com/search?q=Dune%20Shahid%20VIP",
     );
+  });
+});
+
+describe("HBO Max pages from JustWatch", () => {
+  it("keeps title pages, moving old Max links to HBO Max", () => {
+    assert.strictEqual(
+      hboPageFrom(`https://play.max.com/show/${UUID}?utm_source=justwatch`),
+      `https://play.hbomax.com/show/${UUID}`,
+    );
+    assert.strictEqual(
+      hboPageFrom(`https://play.hbomax.com/movie/${UUID}`),
+      `https://play.hbomax.com/movie/${UUID}`,
+    );
+  });
+
+  it("ignores searches, home pages and other sites", () => {
+    assert.strictEqual(hboPageFrom("https://play.hbomax.com/search?q=Dune"), undefined);
+    assert.strictEqual(hboPageFrom("https://play.hbomax.com/"), undefined);
+    assert.strictEqual(hboPageFrom(`https://www.primevideo.com/show/${UUID}`), undefined);
   });
 });

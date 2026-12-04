@@ -1,4 +1,4 @@
-/** Title pages Wikidata knows for one title; each is a full URL on that service. */
+/** Title pages known for one title; each is a full URL on that service. */
 export interface TitlePages {
   readonly netflix?: string;
   readonly disney?: string;
@@ -61,6 +61,12 @@ const NETFLIX_ID = /^\d+$/;
 const DISNEY_ID = new RegExp(`^entity-${UUID}$`);
 // Older values ("series/urn:hbo:series:…") point at the pre-2023 HBO Max site, which is gone.
 const HBO_ID = new RegExp(`^(show|movie)/${UUID}$`);
+
+/** A title page on HBO Max from a JustWatch offer URL, or nothing if it isn't one. */
+export const hboPageFrom = (url: string): string | undefined => {
+  const m = /^https:\/\/play\.(?:hbo)?max\.com(\/[^?#]+)/.exec(url);
+  return m?.[1] && !m[1].startsWith("/search") ? `https://play.hbomax.com${m[1]}` : undefined;
+};
 
 /** Title pages from Wikidata's Netflix ID (P1874), Disney+ browse ID (P13902), HBO Max ID (P8298). */
 export const titlePagesFrom = (ids: {

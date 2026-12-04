@@ -6,7 +6,7 @@ import { Atom } from "effect/reactivity";
 import { runtime } from "../../lib/runtime";
 import * as Catalog from "./Catalog";
 import * as List from "./list";
-import { DeletedTitle, SavedTitle, Settings, type CatalogItem, type MediaType } from "./model";
+import { DeletedTitle, SavedTitle, Settings, type CatalogItem } from "./model";
 
 export const listAtom = Atom.kvs({
   runtime,
@@ -117,14 +117,11 @@ export const detailsAtom = Atom.family((key: string) =>
 );
 
 /** The title's own Netflix, Disney+ and HBO Max pages; empty until (or unless) Wikidata answers. */
-export const titlePagesAtom = Atom.family((tmdb: `${MediaType}-${number}`) =>
+export const titlePagesAtom = Atom.family((title: Catalog.TitleRef) =>
   runtime.atom(
     Effect.gen(function* () {
-      const type = tmdb.startsWith("movie-") ? "movie" : "tv";
       const catalog = yield* Catalog.Catalog;
-      return yield* catalog
-        .titlePages(type, Number(tmdb.slice(type.length + 1)))
-        .pipe(Effect.orElseSucceed(() => ({})));
+      return yield* catalog.titlePages(title);
     }),
   ),
 );
