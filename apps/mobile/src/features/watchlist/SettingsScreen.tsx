@@ -1,40 +1,22 @@
 import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-react";
-import * as Updates from "expo-updates";
-import { Download, KeyRound, RefreshCw, Upload } from "lucide-react-native";
+import { Download, KeyRound, Upload } from "lucide-react-native";
 import { useState } from "react";
-import { Linking, ScrollView, Text, View } from "react-native";
+import { Linking, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
-import { AppText } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { ChoiceChips } from "../../components/ui/ChoiceChips";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Screen } from "../../components/ui/Screen";
+import { SettingsGroup } from "../../components/ui/SettingsGroup";
 import { makeSnack, snackAtom } from "../../components/ui/Snackbar";
-import { Surface } from "../../components/ui/Surface";
 import { TextField } from "../../components/ui/TextField";
 import { pickBackup, shareBackup } from "./backup";
 import * as List from "./list";
 import { REGIONS, SORT_LABELS } from "./model";
 import { checkTmdbKeyAtom, deletedAtom, listAtom, settingsAtom } from "./state";
-
-function Group({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children: React.ReactNode;
-}) {
-  return (
-    <View className="mt-6">
-      <AppText variant="overline" className="mb-2.5 px-1">
-        {title}
-      </AppText>
-      <Surface className="gap-3">{children}</Surface>
-    </View>
-  );
-}
+import { Text } from "../../components/ui/Text";
 
 export function SettingsScreen() {
   const insets = useSafeAreaInsets();
@@ -72,24 +54,6 @@ export function SettingsScreen() {
     );
   };
 
-  const checkUpdates = async () => {
-    // Expo Go reports updates as enabled but throws on checkForUpdateAsync.
-    if (__DEV__ || !Updates.isEnabled)
-      return info(
-        "Updates work in the installed app",
-        "In Expo Go, changes load from your computer",
-      );
-    try {
-      const check = await Updates.checkForUpdateAsync();
-      if (!check.isAvailable) return info("You have the latest version");
-      info("Downloading update…");
-      await Updates.fetchUpdateAsync();
-      await Updates.reloadAsync();
-    } catch {
-      info("Couldn't check for updates right now");
-    }
-  };
-
   return (
     <Screen>
       <AppBar title="Settings" leading="back" />
@@ -97,7 +61,7 @@ export function SettingsScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 100 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Group title="TMDB key">
+        <SettingsGroup title="TMDB key">
           <Text className="text-[14px] leading-5 text-muted">
             A free TMDB key adds streaming services for your country, ratings, trailers and a
             trending list. Without one the app uses free sources.
@@ -135,35 +99,35 @@ export function SettingsScreen() {
               onPress={() => void Linking.openURL("https://www.themoviedb.org/settings/api")}
             />
           </View>
-        </Group>
+        </SettingsGroup>
 
-        <Group title="Where to watch (country)">
+        <SettingsGroup title="Where to watch (country)">
           <Dropdown
             label="Where to watch"
             options={REGIONS}
             value={settings.region}
             onChange={(region) => setSettings({ ...settings, region })}
           />
-        </Group>
+        </SettingsGroup>
 
-        <Group title="Sort my list by">
+        <SettingsGroup title="Sort my list by">
           <Dropdown
             label="Sort my list by"
             options={SORT_LABELS}
             value={settings.sort}
             onChange={(sort) => setSettings({ ...settings, sort })}
           />
-        </Group>
+        </SettingsGroup>
 
-        <Group title="Title language">
+        <SettingsGroup title="Title language">
           <ChoiceChips
             options={{ "en-US": "English", "he-IL": "עברית" }}
             value={settings.lang}
             onChange={(lang) => setSettings({ ...settings, lang })}
           />
-        </Group>
+        </SettingsGroup>
 
-        <Group title="Your data">
+        <SettingsGroup title="Your data">
           <Text className="text-[14px] leading-5 text-muted">
             Your list lives on this phone. Import a backup from the old Watchlist website (Settings
             ▸ Export backup there) or from this app.
@@ -186,20 +150,7 @@ export function SettingsScreen() {
               }
             />
           </View>
-        </Group>
-
-        <Group title="App">
-          <Text className="text-[14px] leading-5 text-muted">
-            {Updates.isEnabled
-              ? `Channel ${Updates.channel ?? "default"} · update ${Updates.updateId?.slice(0, 8) ?? "built-in"}. New versions download on their own.`
-              : "Running in development. The installed app updates itself."}
-          </Text>
-          <Button
-            icon={RefreshCw}
-            label="Check for updates now"
-            onPress={() => void checkUpdates()}
-          />
-        </Group>
+        </SettingsGroup>
       </ScrollView>
     </Screen>
   );

@@ -1,11 +1,13 @@
 import type { DrawerContentComponentProps } from "@react-navigation/drawer";
-import { House, type LucideIcon } from "lucide-react-native";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { House, Settings, type LucideIcon } from "lucide-react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "../../components/ui/AppText";
+import { IconButton } from "../../components/ui/IconButton";
 import { cn } from "../../lib/cn";
 import { SECTIONS } from "../../sections";
+import { Text } from "../../components/ui/Text";
 
 function Item({
   label,
@@ -44,7 +46,7 @@ function Item({
 export function DrawerContent({ state, navigation }: DrawerContentComponentProps) {
   const insets = useSafeAreaInsets();
   const current = state.routes[state.index]?.name;
-  const go = (route: "Home" | "Watchlist" | "ElementScope") => {
+  const go = (route: "Home" | "AppSettings" | "Watchlist" | "ElementScope") => {
     navigation.navigate(route);
     navigation.closeDrawer();
   };
@@ -56,9 +58,10 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
         paddingBottom: 24,
       }}
     >
-      <AppText variant="title" className="mb-4 px-3">
-        My apps
-      </AppText>
+      <View className="mb-4 flex-row items-center justify-between pl-3">
+        <AppText variant="title">My apps</AppText>
+        <IconButton icon={Settings} label="Settings" onPress={() => go("AppSettings")} />
+      </View>
       <Item
         label="Home"
         icon={House}

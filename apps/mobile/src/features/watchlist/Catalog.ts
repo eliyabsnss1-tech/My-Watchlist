@@ -3,11 +3,19 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { HttpBody, HttpClient, HttpClientResponse } from "effect/http";
+import { Platform } from "react-native";
 
 import type { Availability, CatalogItem, MediaType, Settings } from "./model";
 import { likelyProviders } from "./likelyProviders";
+import {
+  pagesFromOffers,
+  titlePagesFrom,
+  type TitleLookup,
+  type TitlePages,
+} from "./streamingLinks";
 
 const opt = <S extends Schema.Constraint>(schema: S) => Schema.optional(Schema.NullOr(schema));
 
@@ -23,7 +31,7 @@ export class TmdbKeyRejectedError extends Schema.TaggedError<TmdbKeyRejectedErro
 export class CatalogRequestError extends Schema.TaggedError<CatalogRequestError>()(
   "CatalogRequestError",
   {
-    source: Schema.Literals(["tmdb", "itunes", "tvmaze"]),
+    source: Schema.Literals(["tmdb", "itunes", "tvmaze", "wikidata", "justwatch"]),
     cause: Schema.Defect(),
   },
 ) {
@@ -132,6 +140,49 @@ const TvmazeShow = Schema.Struct({
   ),
 });
 const TvmazeSearch = Schema.Array(Schema.Struct({ show: TvmazeShow }));
+
+const JustWatchSearch = Schema.Struct({
+  data: Schema.Struct({
+    popularTitles: Schema.Struct({
+      edges: Schema.Array(
+        Schema.Struct({
+          node: Schema.Struct({
+            content: opt(
+              Schema.Struct({ externalIds: opt(Schema.Struct({ tmdbId: opt(Schema.String) })) }),
+            ),
+            offers: opt(
+              Schema.Array(
+                Schema.Struct({
+                  standardWebURL: opt(Schema.String),
+                  deeplink: opt(Schema.String),
+                  package: Schema.Struct({ clearName: Schema.String }),
+                }),
+              ),
+            ),
+          }),
+        }),
+      ),
+    }),
+  }),
+});
+
+// The query JustWatch's own site sends, cut down to what's needed here.
+const justWatchSearch = (
+  appLinks: boolean,
+) => `query GetSearchTitles($searchTitlesFilter: TitleFilter!, $country: Country!, $language: Language!, $first: Int!, $filter: OfferFilter!) {
+  popularTitles(country: $country, filter: $searchTitlesFilter, first: $first, sortBy: POPULAR, sortRandomSeed: 0) {
+    edges { node { ... on MovieOrShowOrSeasonOrEpisode {
+      content(country: $country, language: $language) { ... on MovieOrShowOrSeasonContent { externalIds { tmdbId } } }
+      offers(country: $country, platform: WEB, filter: $filter) { standardWebURL ${appLinks ? "deeplink: deeplinkURL(platform: ANDROID_TV)" : ""} package { clearName } }
+    } } }
+  }
+}`;
+
+const SparqlRows = Schema.Struct({
+  results: Schema.Struct({
+    bindings: Schema.Array(Schema.Record(Schema.String, Schema.Struct({ value: Schema.String }))),
+  }),
+});
 
 const https = (url: string | null | undefined) => (url ?? "").replace(/^http:/, "https:");
 const stripHtml = (html: string | null | undefined) =>
@@ -304,6 +355,13 @@ const interleave = <A>(a: ReadonlyArray<A>, b: ReadonlyArray<A>): Array<A> => {
   return out;
 };
 
+export interface TitleRef {
+  readonly type: MediaType;
+  readonly tmdbId: number;
+  readonly title: string;
+  readonly region: string;
+}
+
 export class Catalog extends Context.Service<
   Catalog,
   {
@@ -323,6 +381,8 @@ export class Catalog extends Context.Service<
       item: CatalogItem,
       settings: Settings,
     ) => Effect.Effect<ReadonlyArray<CatalogItem>, TmdbKeyRejectedError | CatalogRequestError>;
+    /** The title's own pages on Netflix, Disney+ and HBO Max, from Wikidata and JustWatch. */
+    readonly titlePages: (title: TitleRef) => Effect.Effect<TitleLookup>;
   }
 >()("mobile/features/watchlist/Catalog") {}
 
@@ -359,11 +419,12 @@ const make = Effect.gen(function* () {
   };
 
   const freeGet = <S extends Schema.Constraint>(
-    source: "itunes" | "tvmaze",
+    source: "itunes" | "tvmaze" | "wikidata",
     url: string,
     schema: S,
+    headers: Record<string, string> = {},
   ) =>
-    client.get(url).pipe(
+    client.get(url, { headers }).pipe(
       Effect.flatMap(HttpClientResponse.schemaBodyJson(schema)),
       noTraceHeaders,
       Effect.mapError((cause) => new CatalogRequestError({ source, cause })),
@@ -557,11 +618,103 @@ const make = Effect.gen(function* () {
       .filter((x) => x.title && x.key !== item.key);
   });
 
+  const wikidataPages = Effect.fn("Catalog.wikidataPages")(function* ({
+    type,
+    tmdbId: id,
+  }: TitleRef) {
+    // Wikidata keys titles by TMDB id too: P4947 movies, P4983 shows.
+    const query = `SELECT ?netflix ?disney ?hbo WHERE {
+      ?item wdt:${type === "movie" ? "P4947" : "P4983"} "${id}" .
+      OPTIONAL { ?item wdt:P1874 ?netflix }
+      OPTIONAL { ?item wdt:P13902 ?disney }
+      OPTIONAL { ?item wdt:P8298 ?hbo }
+    }`;
+    const rows = yield* freeGet(
+      "wikidata",
+      `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`,
+      SparqlRows,
+      // Wikimedia turns away generic user agents; browsers won't let a page set one.
+      Platform.OS === "web" ? {} : { "User-Agent": "MyApps/1.0 (personal watchlist app)" },
+    );
+    const values = (name: string) => rows.results.bindings.flatMap((r) => r[name]?.value ?? []);
+    return titlePagesFrom({
+      netflix: values("netflix"),
+      disney: values("disney"),
+      hbo: values("hbo"),
+    });
+  });
+
+  // JustWatch has no public API; this is the one its own website uses, so it may change.
+  const justWatchPages = Effect.fn("Catalog.justWatchPages")(function* (
+    t: TitleRef,
+    country: string,
+  ) {
+    const query = (appLinks: boolean) =>
+      client
+        .post("https://apis.justwatch.com/graphql", {
+          body: HttpBody.jsonUnsafe({
+            operationName: "GetSearchTitles",
+            query: justWatchSearch(appLinks),
+            variables: {
+              first: 10,
+              searchTitlesFilter: {
+                searchQuery: t.title,
+                objectTypes: [t.type === "movie" ? "MOVIE" : "SHOW"],
+              },
+              country: country.toUpperCase(),
+              language: "en",
+              filter: { bestOnly: false },
+            },
+          }),
+        })
+        .pipe(
+          Effect.flatMap(HttpClientResponse.schemaBodyJson(JustWatchSearch)),
+          noTraceHeaders,
+          Effect.mapError((cause) => new CatalogRequestError({ source: "justwatch", cause })),
+        );
+    // App links are an undocumented field; if JustWatch rejects it, ask again without.
+    const res = yield* query(true).pipe(Effect.catch(() => query(false)));
+    const match = res.data.popularTitles.edges.find(
+      (e) => e.node.content?.externalIds?.tmdbId === String(t.tmdbId),
+    );
+    return pagesFromOffers(
+      (match?.node.offers ?? []).map((o) => ({
+        service: o.package.clearName,
+        url: o.standardWebURL ?? "",
+        deeplink: o.deeplink ?? "",
+      })),
+    );
+  });
+
+  const titlePages = Effect.fn("Catalog.titlePages")(function* (t: TitleRef) {
+    if (!t.tmdbId) return { pages: {}, unreachable: [] };
+    // Title ids are the same in every country, and the US listing has services (HBO Max) that
+    // JustWatch doesn't track everywhere.
+    const region = t.region.toUpperCase();
+    const lookups = [
+      { source: "Wikidata", pages: wikidataPages(t) },
+      { source: "JustWatch", pages: justWatchPages(t, "US") },
+      ...(region === "US" ? [] : [{ source: "JustWatch", pages: justWatchPages(t, region) }]),
+    ];
+    const results = yield* Effect.forEach(lookups, (l) => Effect.result(l.pages), {
+      concurrency: "unbounded",
+    });
+    return {
+      // Later lookups win: the viewer's own country, then the US, then Wikidata.
+      pages: Object.fromEntries(
+        results.flatMap((r) => (Result.isSuccess(r) ? Object.entries(r.success) : [])),
+      ) as TitlePages,
+      unreachable: [
+        ...new Set(lookups.flatMap((l, i) => (results[i]?._tag === "Failure" ? [l.source] : []))),
+      ],
+    };
+  });
+
   const checkTmdbKey = Effect.fn("Catalog.checkTmdbKey")(function* (key: string) {
     yield* tmdbGet("/configuration", {}, key, Schema.Unknown);
   });
 
-  return Catalog.of({ search, details, checkTmdbKey, recommendations });
+  return Catalog.of({ search, details, checkTmdbKey, recommendations, titlePages });
 });
 
 export const layer = Layer.effect(Catalog, make);

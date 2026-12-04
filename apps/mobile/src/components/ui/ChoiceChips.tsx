@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { cn } from "../../lib/cn";
+import { Text } from "./Text";
 
 export interface ChoiceChipsProps<T extends string> {
   readonly options: Readonly<Record<T, string>>;

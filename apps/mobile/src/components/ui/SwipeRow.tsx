@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react-native";
 import { useRef, type ReactNode } from "react";
-import { Text, View, type HostInstance } from "react-native";
+import { View, type HostInstance } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -13,6 +13,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { haptic } from "../../lib/haptics";
 import { motion } from "../../theme";
+import { Text } from "./Text";
 
 export interface SwipeAction {
   readonly label: string;

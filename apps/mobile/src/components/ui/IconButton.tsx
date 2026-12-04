@@ -2,13 +2,13 @@ import type { LucideIcon } from "lucide-react-native";
 import { Pressable } from "react-native";
 
 import { cn } from "../../lib/cn";
-import { colors } from "../../theme";
+import { useColors, type Colors } from "../../theme";
 
 const TONES = {
-  surface: { box: "bg-surface-2", icon: colors.ink },
-  primary: { box: "bg-primary", icon: colors.onPrimary },
-  ok: { box: "bg-ok", icon: "#032417" },
-  quiet: { box: "bg-transparent", icon: colors.ink },
+  surface: { box: "bg-surface-2", icon: (c: Colors) => c.ink },
+  primary: { box: "bg-primary", icon: (c: Colors) => c.onPrimary },
+  ok: { box: "bg-ok", icon: () => "#032417" },
+  quiet: { box: "bg-transparent", icon: (c: Colors) => c.ink },
 } as const;
 
 const SIZES = {
@@ -35,6 +35,7 @@ export function IconButton({
   onPress,
   className,
 }: IconButtonProps) {
+  const colors = useColors();
   const t = TONES[tone];
   const s = SIZES[size];
   return (
@@ -50,7 +51,7 @@ export function IconButton({
         className,
       )}
     >
-      <Icon size={s.icon} color={t.icon} strokeWidth={2.2} />
+      <Icon size={s.icon} color={t.icon(colors)} strokeWidth={2.2} />
     </Pressable>
   );
 }

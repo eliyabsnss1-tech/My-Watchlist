@@ -2,9 +2,9 @@ import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { AsyncResult } from "effect/reactivity";
-import { Check, Film, Plus, Search, X } from "lucide-react-native";
+import { Check, Film, Plus, Search } from "lucide-react-native";
 import { useRef } from "react";
-import { Pressable, Text, View, type ScrollViewInstance } from "react-native";
+import { Pressable, View, type ScrollViewInstance } from "react-native";
 
 import { AppText } from "../../components/ui/AppText";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -16,7 +16,7 @@ import { TextField } from "../../components/ui/TextField";
 import { haptic } from "../../lib/haptics";
 import { isFuture, year } from "../../lib/time";
 import type { WatchlistParamList } from "../../navigation-types";
-import { colors } from "../../theme";
+import { useColors } from "../../theme";
 import type { CatalogItem } from "./model";
 import {
   addTitleAtom,
@@ -27,6 +27,7 @@ import {
   suggestionsAtom,
 } from "./state";
 import { posterUri } from "./TitleRow";
+import { Text } from "../../components/ui/Text";
 
 function ResultRow({
   item,
@@ -39,6 +40,7 @@ function ResultRow({
   readonly onOpen: () => void;
   readonly onAdd: () => void;
 }) {
+  const colors = useColors();
   const meta = [
     year(item.date) || "TBA",
     item.type === "movie" ? "Movie" : "Show",
@@ -129,6 +131,7 @@ export function SearchSheet() {
           icon={Search}
           value={query}
           onChangeText={search}
+          onClear={() => search("")}
           placeholder="Search movies & shows"
           autoCorrect={false}
           autoCapitalize="none"
@@ -137,15 +140,6 @@ export function SearchSheet() {
       }
     >
       <View className="-mx-1 pt-2">
-        {query ? (
-          <Pressable
-            onPress={() => search("")}
-            className="mb-2 flex-row items-center gap-1 self-end px-1"
-          >
-            <X size={14} color={colors.muted} />
-            <Text className="text-[13px] text-muted">Clear</Text>
-          </Pressable>
-        ) : null}
         {suggestions.length ? (
           <View className="mb-4">
             <AppText variant="overline" className="mb-2 px-1">

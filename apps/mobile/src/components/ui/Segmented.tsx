@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -9,6 +9,7 @@ import Animated, {
 
 import { cn } from "../../lib/cn";
 import { motion } from "../../theme";
+import { Text } from "./Text";
 
 export interface SegmentedOption<T extends string> {
   readonly value: T;

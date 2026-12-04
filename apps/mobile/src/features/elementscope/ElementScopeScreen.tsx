@@ -3,7 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Search } from "lucide-react-native";
 import { useRef } from "react";
-import { Keyboard, ScrollView, Text, View, type ScrollViewInstance } from "react-native";
+import { Keyboard, ScrollView, View, type ScrollViewInstance } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,6 +15,7 @@ import { AnalysisView } from "./AnalysisView";
 import { ParticleView } from "./ParticleView";
 import { StartView, UnrecognizedView } from "./StartView";
 import { inputAtom, preparedAtom, queryAtom, resultAtom, searchAtom } from "./state";
+import { Text } from "../../components/ui/Text";
 
 export function ElementScopeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ElementScopeParamList>>();
@@ -57,6 +58,10 @@ export function ElementScopeScreen() {
             setInput(text);
             if (!text.trim() && query) search("");
           }}
+          onClear={() => {
+            setInput("");
+            if (query) search("");
+          }}
           onSubmitEditing={() => run(input)}
           placeholder="Try “smartphone”, “H2O” or “gold”"
           returnKeyType="search"
@@ -74,7 +79,7 @@ export function ElementScopeScreen() {
         <Animated.View
           key={query}
           entering={FadeInDown.duration(420)}
-          className="mx-4 rounded-[32px] bg-surface px-5 pb-6 pt-6"
+          className="mx-4 rounded-4xl bg-surface px-5 pb-6 pt-6"
         >
           {body}
         </Animated.View>

@@ -1,6 +1,6 @@
 import { useAtom, useAtomSet } from "@effect/atom-react";
 import { History, RotateCcw } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -14,6 +14,7 @@ import * as List from "./list";
 import { DELETED_MAX } from "./model";
 import { deletedAtom, listAtom } from "./state";
 import { posterUri } from "./TitleRow";
+import { Text } from "../../components/ui/Text";
 
 export function DeletedSheet() {
   const [deleted, setDeleted] = useAtom(deletedAtom);
