@@ -3,13 +3,19 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { HttpBody, HttpClient, HttpClientResponse } from "effect/http";
 import { Platform } from "react-native";
 
 import type { Availability, CatalogItem, MediaType, Settings } from "./model";
 import { likelyProviders } from "./likelyProviders";
-import { hboPageFrom, titlePagesFrom, type TitlePages } from "./streamingLinks";
+import {
+  pagesFromOffers,
+  titlePagesFrom,
+  type TitleLookup,
+  type TitlePages,
+} from "./streamingLinks";
 
 const opt = <S extends Schema.Constraint>(schema: S) => Schema.optional(Schema.NullOr(schema));
 
@@ -373,7 +379,7 @@ export class Catalog extends Context.Service<
       settings: Settings,
     ) => Effect.Effect<ReadonlyArray<CatalogItem>, TmdbKeyRejectedError | CatalogRequestError>;
     /** The title's own pages on Netflix, Disney+ and HBO Max, from Wikidata and JustWatch. */
-    readonly titlePages: (title: TitleRef) => Effect.Effect<TitlePages>;
+    readonly titlePages: (title: TitleRef) => Effect.Effect<TitleLookup>;
   }
 >()("mobile/features/watchlist/Catalog") {}
 
@@ -636,19 +642,22 @@ const make = Effect.gen(function* () {
   });
 
   // JustWatch has no public API; this is the one its own website uses, so it may change.
-  const justWatchPages = Effect.fn("Catalog.justWatchPages")(function* (t: TitleRef) {
+  const justWatchPages = Effect.fn("Catalog.justWatchPages")(function* (
+    t: TitleRef,
+    country: string,
+  ) {
     const res = yield* client
       .post("https://apis.justwatch.com/graphql", {
         body: HttpBody.jsonUnsafe({
           operationName: "GetSearchTitles",
           query: JUSTWATCH_SEARCH,
           variables: {
-            first: 5,
+            first: 10,
             searchTitlesFilter: {
               searchQuery: t.title,
               objectTypes: [t.type === "movie" ? "MOVIE" : "SHOW"],
             },
-            country: t.region,
+            country: country.toUpperCase(),
             language: "en",
             filter: { bestOnly: false },
           },
@@ -662,22 +671,36 @@ const make = Effect.gen(function* () {
     const match = res.data.popularTitles.edges.find(
       (e) => e.node.content?.externalIds?.tmdbId === String(t.tmdbId),
     );
-    const hbo = (match?.node.offers ?? []).flatMap((o) =>
-      /^(hbo )?max$/i.test(o.package.clearName) ? (hboPageFrom(o.standardWebURL ?? "") ?? []) : [],
-    )[0];
-    return hbo ? { hbo } : {};
+    return pagesFromOffers(
+      (match?.node.offers ?? []).map((o) => ({
+        service: o.package.clearName,
+        url: o.standardWebURL ?? "",
+      })),
+    );
   });
 
   const titlePages = Effect.fn("Catalog.titlePages")(function* (t: TitleRef) {
-    if (!t.tmdbId) return {};
-    const [wikidata, justWatch] = yield* Effect.all(
-      [
-        wikidataPages(t).pipe(Effect.orElseSucceed(() => ({}))),
-        justWatchPages(t).pipe(Effect.orElseSucceed(() => ({}))),
+    if (!t.tmdbId) return { pages: {}, unreachable: [] };
+    // Title ids are the same in every country, and the US listing has services (HBO Max) that
+    // JustWatch doesn't track everywhere.
+    const region = t.region.toUpperCase();
+    const lookups = [
+      { source: "Wikidata", pages: wikidataPages(t) },
+      { source: "JustWatch", pages: justWatchPages(t, "US") },
+      ...(region === "US" ? [] : [{ source: "JustWatch", pages: justWatchPages(t, region) }]),
+    ];
+    const results = yield* Effect.forEach(lookups, (l) => Effect.result(l.pages), {
+      concurrency: "unbounded",
+    });
+    return {
+      // Later lookups win: the viewer's own country, then the US, then Wikidata.
+      pages: Object.fromEntries(
+        results.flatMap((r) => (Result.isSuccess(r) ? Object.entries(r.success) : [])),
+      ) as TitlePages,
+      unreachable: [
+        ...new Set(lookups.flatMap((l, i) => (results[i]?._tag === "Failure" ? [l.source] : []))),
       ],
-      { concurrency: 2 },
-    );
-    return { ...wikidata, ...justWatch };
+    };
   });
 
   const checkTmdbKey = Effect.fn("Catalog.checkTmdbKey")(function* (key: string) {

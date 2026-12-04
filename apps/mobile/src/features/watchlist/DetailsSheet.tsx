@@ -15,7 +15,7 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react-native";
-import { Linking, Pressable, ScrollView, Share, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, Share, View } from "react-native";
 
 import { AppText } from "../../components/ui/AppText";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -39,7 +39,7 @@ import {
   settingsAtom,
   titlePagesAtom,
 } from "./state";
-import { providerLink, type TitlePages } from "./streamingLinks";
+import { providerLink, type TitleLookup } from "./streamingLinks";
 import { posterUri, TMDB_IMG } from "./TitleRow";
 import { useWatchlistActions } from "./useWatchlistActions";
 import { Text } from "../../components/ui/Text";
@@ -104,12 +104,12 @@ function ProviderGroup({
   label,
   entries,
   title,
-  pages,
+  lookup,
 }: {
   readonly label: string;
   readonly entries: Availability["stream"];
   readonly title: string;
-  readonly pages: TitlePages;
+  readonly lookup: TitleLookup | undefined;
 }) {
   const corners = useCorners();
   if (!entries.length) return null;
@@ -118,13 +118,30 @@ function ProviderGroup({
       <Text className="mb-2 text-[13px] text-muted">{label}</Text>
       <View className="flex-row flex-wrap gap-4">
         {entries.map(([name, logo]) => {
-          const link = providerLink(name, title, pages);
+          const link = providerLink(name, title, lookup?.pages ?? {});
           return (
             <Pressable
               key={name}
               accessibilityRole="link"
               accessibilityLabel={`${link.exact ? "Open" : "Search for"} ${title} on ${name}`}
               onPress={() => openFresh(link.url)}
+              onLongPress={() =>
+                Alert.alert(
+                  link.exact ? `Opens ${title} on ${name}` : `Searches ${name} for ${title}`,
+                  [
+                    !lookup
+                      ? "Still looking for the title page."
+                      : lookup.unreachable.length
+                        ? `Couldn't reach ${lookup.unreachable.join(" or ")}.`
+                        : link.exact
+                          ? ""
+                          : "No title page found.",
+                    link.url,
+                  ]
+                    .filter(Boolean)
+                    .join("\n\n"),
+                )
+              }
               className="w-[68px] items-center gap-1.5 active:opacity-60"
             >
               {logo ? (
@@ -164,18 +181,18 @@ function Providers({
   readonly regionName: string;
 }) {
   const result = useAtomValue(titlePagesAtom(titleRef));
-  const pages = AsyncResult.isSuccess(result) ? result.value : {};
+  const lookup = AsyncResult.isSuccess(result) ? result.value : undefined;
   const likely = prov.likely ?? [];
   return (
     <>
-      <ProviderGroup label="Streaming" entries={prov.stream} title={title} pages={pages} />
-      <ProviderGroup label="Probably streaming" entries={likely} title={title} pages={pages} />
+      <ProviderGroup label="Streaming" entries={prov.stream} title={title} lookup={lookup} />
+      <ProviderGroup label="Probably streaming" entries={likely} title={title} lookup={lookup} />
       {likely.length ? (
         <AppText variant="caption" className="mb-2">
           {`"Probably": TMDB doesn't track ${likely.map(([n]) => n).join(", ")} in ${regionName}, but this title streams there in most other countries.`}
         </AppText>
       ) : null}
-      <ProviderGroup label="Free" entries={prov.free} title={title} pages={pages} />
+      <ProviderGroup label="Free" entries={prov.free} title={title} lookup={lookup} />
       <ProviderGroup
         label={
           prov.rent.length && prov.buy.length ? "Rent or buy" : prov.rent.length ? "Rent" : "Buy"
@@ -184,7 +201,7 @@ function Providers({
           ([name], i, all) => all.findIndex(([n]) => n === name) === i,
         )}
         title={title}
-        pages={pages}
+        lookup={lookup}
       />
     </>
   );

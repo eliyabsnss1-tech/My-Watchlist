@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 
-import { hboPageFrom, providerLink, titlePagesFrom } from "./streamingLinks";
+import { hboPageFrom, pagesFromOffers, providerLink, titlePagesFrom } from "./streamingLinks";
 
 const UUID = "b1113b51-d27b-4941-a0d4-bc2826158464";
 const none = { netflix: [], disney: [], hbo: [] };
@@ -73,5 +73,33 @@ describe("HBO Max pages from JustWatch", () => {
     assert.strictEqual(hboPageFrom("https://play.hbomax.com/search?q=Dune"), undefined);
     assert.strictEqual(hboPageFrom("https://play.hbomax.com/"), undefined);
     assert.strictEqual(hboPageFrom(`https://www.primevideo.com/show/${UUID}`), undefined);
+  });
+});
+
+describe("title pages from JustWatch offers", () => {
+  it("reads each service's title page from its offer URL", () => {
+    assert.deepStrictEqual(
+      pagesFromOffers([
+        { service: "Netflix", url: "http://www.netflix.com/title/80057281" },
+        { service: "Disney Plus", url: `https://www.disneyplus.com/en-gb/browse/entity-${UUID}` },
+        { service: "HBO Max", url: `https://play.max.com/movie/${UUID}` },
+      ]),
+      {
+        netflix: "https://www.netflix.com/title/80057281",
+        disney: `https://www.disneyplus.com/browse/entity-${UUID}`,
+        hbo: `https://play.hbomax.com/movie/${UUID}`,
+      },
+    );
+  });
+
+  it("skips channels, searches and other services", () => {
+    assert.deepStrictEqual(
+      pagesFromOffers([
+        { service: "HBO Max Amazon Channel", url: `https://play.hbomax.com/movie/${UUID}` },
+        { service: "Netflix", url: "https://www.netflix.com/search?q=Dune" },
+        { service: "Apple TV", url: "https://tv.apple.com/movie/dune" },
+      ]),
+      {},
+    );
   });
 });

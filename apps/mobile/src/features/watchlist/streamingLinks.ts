@@ -62,10 +62,35 @@ const DISNEY_ID = new RegExp(`^entity-${UUID}$`);
 // Older values ("series/urn:hbo:series:…") point at the pre-2023 HBO Max site, which is gone.
 const HBO_ID = new RegExp(`^(show|movie)/${UUID}$`);
 
+/** What the title-page lookup found, and which sources it couldn't reach. */
+export interface TitleLookup {
+  readonly pages: TitlePages;
+  readonly unreachable: ReadonlyArray<string>;
+}
+
 /** A title page on HBO Max from a JustWatch offer URL, or nothing if it isn't one. */
 export const hboPageFrom = (url: string): string | undefined => {
-  const m = /^https:\/\/play\.(?:hbo)?max\.com(\/[^?#]+)/.exec(url);
+  const m = /^https?:\/\/play\.(?:hbo)?max\.com(\/[^?#]+)/.exec(url);
   return m?.[1] && !m[1].startsWith("/search") ? `https://play.hbomax.com${m[1]}` : undefined;
+};
+
+/** Title pages from JustWatch offers: each offer's service name and web URL. */
+export const pagesFromOffers = (
+  offers: ReadonlyArray<{ readonly service: string; readonly url: string }>,
+): TitlePages => {
+  const ids = (service: RegExp, url: RegExp) =>
+    offers.flatMap((o) => (service.test(o.service) ? (url.exec(o.url)?.[1] ?? []) : []));
+  const hbo = offers.flatMap((o) =>
+    /^(hbo )?max$/i.test(o.service) ? (hboPageFrom(o.url) ?? []) : [],
+  )[0];
+  return {
+    ...titlePagesFrom({
+      netflix: ids(/^netflix/i, /netflix\.com\/(?:[a-z-]+\/)?title\/(\d+)/),
+      disney: ids(/^disney/i, /disneyplus\.com\/(?:[a-z-]+\/)?browse\/(entity-[0-9a-f-]+)/),
+      hbo: [],
+    }),
+    ...(hbo ? { hbo } : {}),
+  };
 };
 
 /** Title pages from Wikidata's Netflix ID (P1874), Disney+ browse ID (P13902), HBO Max ID (P8298). */
