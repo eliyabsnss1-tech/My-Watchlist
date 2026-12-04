@@ -80,7 +80,7 @@ const Drawer = createDrawerNavigator({
   }),
   screens: {
     Home: HomeScreen,
-    // Not in the side menu: opened from the gear on the home screen.
+    // Not a side-menu item: opened from the gears on Home and at the top of the side menu.
     AppSettings: { screen: AppSettingsScreen, linking: "settings" },
     Watchlist: { screen: WatchlistStack, linking: "watchlist" },
     ElementScope: ElementScopeStack,
