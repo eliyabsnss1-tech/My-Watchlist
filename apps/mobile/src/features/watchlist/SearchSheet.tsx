@@ -4,7 +4,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { AsyncResult } from "effect/reactivity";
 import { Check, Film, Plus, Search, X } from "lucide-react-native";
 import { useRef } from "react";
-import { Pressable, Text, View, type ScrollViewInstance } from "react-native";
+import { Pressable, View, type ScrollViewInstance } from "react-native";
 
 import { AppText } from "../../components/ui/AppText";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -27,6 +27,7 @@ import {
   suggestionsAtom,
 } from "./state";
 import { posterUri } from "./TitleRow";
+import { Text } from "../../components/ui/Text";
 
 function ResultRow({
   item,

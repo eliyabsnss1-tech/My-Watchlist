@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { TextInput, View, type TextInputProps } from "react-native";
 
 import { cn } from "../../lib/cn";
-import { useColors } from "../../theme";
+import { useColors, useFont } from "../../theme";
 
 export interface TextFieldProps extends Omit<TextInputProps, "className" | "style"> {
   readonly icon?: LucideIcon;
@@ -12,6 +12,7 @@ export interface TextFieldProps extends Omit<TextInputProps, "className" | "styl
 
 export function TextField({ icon: Icon, className, ...props }: TextFieldProps) {
   const colors = useColors();
+  const font = useFont();
   return (
     <View
       className={cn("h-13 flex-row items-center gap-3 rounded-full bg-surface-2 px-4", className)}
@@ -21,6 +22,7 @@ export function TextField({ icon: Icon, className, ...props }: TextFieldProps) {
         placeholderTextColor={colors.muted}
         selectionColor={colors.primary}
         className="h-full flex-1 text-[16px] text-ink"
+        {...(font ? { style: { fontFamily: font } } : {})}
         {...props}
       />
     </View>

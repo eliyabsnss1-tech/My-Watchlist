@@ -15,7 +15,7 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react-native";
-import { Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Share, View } from "react-native";
 
 import { AppText } from "../../components/ui/AppText";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -42,6 +42,7 @@ import {
 import { providerLink, type TitlePages } from "./streamingLinks";
 import { posterUri, TMDB_IMG } from "./TitleRow";
 import { useWatchlistActions } from "./useWatchlistActions";
+import { Text } from "../../components/ui/Text";
 
 function Section({
   title,

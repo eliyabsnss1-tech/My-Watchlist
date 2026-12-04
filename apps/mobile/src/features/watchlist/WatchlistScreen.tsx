@@ -16,7 +16,7 @@ import {
   Tv,
 } from "lucide-react-native";
 import { useRef, useState, type RefObject } from "react";
-import { Pressable, Text, View, type HostInstance } from "react-native";
+import { Pressable, View, type HostInstance } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -48,6 +48,7 @@ import { SeriesRow } from "./SeriesRow";
 import { listAtom, refreshStaleAtom, segmentAtom, settingsAtom } from "./state";
 import { posterUri, TitleRow } from "./TitleRow";
 import { useWatchlistActions } from "./useWatchlistActions";
+import { Text } from "../../components/ui/Text";
 
 type Segment = "todo" | "done";
 // The two pages side by side, left to right, in the same order as the tabs.

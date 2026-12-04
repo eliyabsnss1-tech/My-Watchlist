@@ -1,6 +1,6 @@
 import { ChevronDown, Layers } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { Poster } from "../../components/ui/Poster";
@@ -9,6 +9,7 @@ import { fmtRuntime, year } from "../../lib/time";
 import { useColors } from "../../theme";
 import type { SavedTitle } from "./model";
 import { PosterTint, posterUri } from "./TitleRow";
+import { Text } from "../../components/ui/Text";
 
 export interface SeriesRowProps {
   readonly name: string;

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { AppText } from "../../components/ui/AppText";
 import { cn } from "../../lib/cn";
+import { Text } from "../../components/ui/Text";
 
 export interface SectionProps {
   readonly title: string;

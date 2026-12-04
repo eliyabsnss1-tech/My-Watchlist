@@ -1,8 +1,9 @@
 import type { LucideIcon } from "lucide-react-native";
-import { ActivityIndicator, Pressable, Text } from "react-native";
+import { ActivityIndicator, Pressable } from "react-native";
 
 import { cn } from "../../lib/cn";
 import { useColors, type Colors } from "../../theme";
+import { Text } from "./Text";
 
 const TONES = {
   primary: { box: "bg-primary", text: "text-on-primary", icon: (c: Colors) => c.onPrimary },

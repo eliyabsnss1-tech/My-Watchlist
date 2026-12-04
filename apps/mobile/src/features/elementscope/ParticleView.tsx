@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { AppText } from "../../components/ui/AppText";
 import { Chip } from "../../components/ui/Chip";
@@ -6,6 +6,7 @@ import { useColors } from "../../theme";
 import * as Engine from "./engine";
 import { Lines, Section, Stat, StatGrid } from "./parts";
 import { SvgMarkup } from "./SvgMarkup";
+import { Text } from "../../components/ui/Text";
 
 const STATUS = {
   yes: { bg: "rgba(52, 211, 153, 0.15)", fg: "ok" },

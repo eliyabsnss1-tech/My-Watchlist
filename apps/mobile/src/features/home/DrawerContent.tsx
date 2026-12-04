@@ -1,11 +1,12 @@
 import type { DrawerContentComponentProps } from "@react-navigation/drawer";
 import { House, type LucideIcon } from "lucide-react-native";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "../../components/ui/AppText";
 import { cn } from "../../lib/cn";
 import { SECTIONS } from "../../sections";
+import { Text } from "../../components/ui/Text";
 
 function Item({
   label,

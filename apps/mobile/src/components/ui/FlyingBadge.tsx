@@ -1,9 +1,10 @@
 import type { LucideIcon } from "lucide-react-native";
-import { Text } from "react-native";
+
 import Animated, { Easing, withDelay, withSequence, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { motion } from "../../theme";
+import { Text } from "./Text";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 

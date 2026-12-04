@@ -1,5 +1,5 @@
 import { useAtom, useAtomSet } from "@effect/atom-react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { AppText } from "../../components/ui/AppText";
@@ -9,6 +9,7 @@ import * as Engine from "./engine";
 import { Collapsible, Section } from "./parts";
 import { modeAtom, NO_SELECTION, selectionAtom, showAllAtom, type Mode } from "./state";
 import { share, StructureModel } from "./StructureModel";
+import { Text } from "../../components/ui/Text";
 
 const SHOW = 6;
 

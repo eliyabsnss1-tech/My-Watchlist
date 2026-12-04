@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useRoute, type RouteProp } from "@react-navigation/native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Sheet } from "../../components/ui/Sheet";
 import type { ElementScopeParamList } from "../../navigation-types";
@@ -9,6 +9,7 @@ import { Note, Stat, StatGrid } from "./parts";
 import { preparedAtom } from "./state";
 import { ofWhat, share } from "./StructureModel";
 import { SvgMarkup } from "./SvgMarkup";
+import { Text } from "../../components/ui/Text";
 
 const PROTON = "#ef6b6b";
 const NEUTRON = "#8b93a7";

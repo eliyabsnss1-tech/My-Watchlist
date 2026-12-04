@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Clock, Layers, Star, Trash2, type LucideIcon } from "lucide-react-native";
 import { useRef } from "react";
-import { Pressable, Text, View, type HostInstance } from "react-native";
+import { Pressable, View, type HostInstance } from "react-native";
 
 import { Poster } from "../../components/ui/Poster";
 import { cn } from "../../lib/cn";
@@ -10,6 +10,7 @@ import { haptic } from "../../lib/haptics";
 import { fmtDate, fmtRuntime, isFuture, year } from "../../lib/time";
 import { useColors, type Colors } from "../../theme";
 import { REGIONS, type SavedTitle, type Settings } from "./model";
+import { Text } from "../../components/ui/Text";
 
 export const TMDB_IMG = "https://image.tmdb.org/t/p/";
 

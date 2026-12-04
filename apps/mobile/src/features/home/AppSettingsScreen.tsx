@@ -1,7 +1,7 @@
 import { useAtom, useAtomSet } from "@effect/atom-react";
 import * as Updates from "expo-updates";
 import { Check, RefreshCw } from "lucide-react-native";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
@@ -10,6 +10,7 @@ import { Screen } from "../../components/ui/Screen";
 import { SettingsGroup } from "../../components/ui/SettingsGroup";
 import { makeSnack, snackAtom } from "../../components/ui/Snackbar";
 import { applyTheme, THEME_NAMES, THEMES, themeAtom } from "../../theme";
+import { Text } from "../../components/ui/Text";
 
 /** Settings for the whole app; each app keeps its own settings in its own screen. */
 export function AppSettingsScreen() {
@@ -46,7 +47,7 @@ export function AppSettingsScreen() {
         <SettingsGroup title="Theme">
           <View className="flex-row flex-wrap justify-between">
             {THEME_NAMES.map((name) => {
-              const { label, palette } = THEMES[name];
+              const { label, palette, font } = THEMES[name];
               const selected = name === theme;
               return (
                 <Pressable
@@ -74,7 +75,10 @@ export function AppSettingsScreen() {
                       {selected ? <Check size={16} color="#ffffff" strokeWidth={3} /> : null}
                     </View>
                   </View>
-                  <Text className={selected ? "text-[12px] text-ink" : "text-[12px] text-muted"}>
+                  <Text
+                    className={selected ? "text-[12px] text-ink" : "text-[12px] text-muted"}
+                    style={{ fontFamily: font }}
+                  >
                     {label}
                   </Text>
                 </Pressable>

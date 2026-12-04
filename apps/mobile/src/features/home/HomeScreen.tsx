@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Settings } from "lucide-react-native";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { AppBar } from "../../components/ui/AppBar";
 import { AppText } from "../../components/ui/AppText";
@@ -11,6 +11,7 @@ import { Screen } from "../../components/ui/Screen";
 import type { RootParamList } from "../../navigation-types";
 import { SECTIONS, type Section } from "../../sections";
 import { listAtom } from "../watchlist/state";
+import { Text } from "../../components/ui/Text";
 
 function greeting(hour: number): string {
   if (hour < 5) return "Good night";

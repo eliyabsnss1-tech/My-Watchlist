@@ -11,7 +11,7 @@ import {
   Tv,
   type LucideIcon,
 } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { AppText } from "../../components/ui/AppText";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -24,6 +24,7 @@ import { useColors } from "../../theme";
 import { computeStats } from "./stats";
 import { listAtom } from "./state";
 import { posterUri } from "./TitleRow";
+import { Text } from "../../components/ui/Text";
 
 function Heading({ icon: Icon, title }: { readonly icon: LucideIcon; readonly title: string }) {
   const colors = useColors();

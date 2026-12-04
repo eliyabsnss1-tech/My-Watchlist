@@ -1,6 +1,7 @@
-import { Text, type TextProps } from "react-native";
+import { type TextProps } from "react-native";
 
 import { cn } from "../../lib/cn";
+import { Text } from "./Text";
 
 const VARIANTS = {
   display: "text-[34px] leading-[40px] font-bold text-ink tracking-tight",

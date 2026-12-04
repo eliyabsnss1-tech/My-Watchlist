@@ -1,5 +1,5 @@
 import { useAtom } from "@effect/atom-react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { Button } from "../../components/ui/Button";
@@ -9,6 +9,7 @@ import * as Engine from "./engine";
 import { Note } from "./parts";
 import { selectionAtom, toggleSelection, type Selection } from "./state";
 import { highlight, SvgMarkup } from "./SvgMarkup";
+import { Text } from "../../components/ui/Text";
 
 export interface StructureModelProps {
   readonly result: Engine.Analysis;

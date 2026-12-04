@@ -1,10 +1,11 @@
 import { Check, ChevronDown } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { cn } from "../../lib/cn";
 import { useColors } from "../../theme";
+import { Text } from "./Text";
 
 export interface DropdownProps<T extends string> {
   readonly options: Readonly<Record<T, string>>;

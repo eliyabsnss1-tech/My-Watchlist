@@ -1,7 +1,7 @@
 import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Download, KeyRound, Upload } from "lucide-react-native";
 import { useState } from "react";
-import { Linking, ScrollView, Text, View } from "react-native";
+import { Linking, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
@@ -16,6 +16,7 @@ import { pickBackup, shareBackup } from "./backup";
 import * as List from "./list";
 import { REGIONS, SORT_LABELS } from "./model";
 import { checkTmdbKeyAtom, deletedAtom, listAtom, settingsAtom } from "./state";
+import { Text } from "../../components/ui/Text";
 
 export function SettingsScreen() {
   const insets = useSafeAreaInsets();

@@ -3,7 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Search } from "lucide-react-native";
 import { useRef } from "react";
-import { Keyboard, ScrollView, Text, View, type ScrollViewInstance } from "react-native";
+import { Keyboard, ScrollView, View, type ScrollViewInstance } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,6 +15,7 @@ import { AnalysisView } from "./AnalysisView";
 import { ParticleView } from "./ParticleView";
 import { StartView, UnrecognizedView } from "./StartView";
 import { inputAtom, preparedAtom, queryAtom, resultAtom, searchAtom } from "./state";
+import { Text } from "../../components/ui/Text";
 
 export function ElementScopeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ElementScopeParamList>>();

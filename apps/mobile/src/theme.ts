@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
+import { Platform } from "react-native";
 import { Uniwind } from "uniwind";
 
 import { runtime } from "./lib/runtime";
@@ -20,10 +21,22 @@ const BLUE = {
   accent: "#7cc6ff",
 };
 
+// Fonts that ship with Android (and their closest web stand-ins), so a theme needs no downloads.
+const FONTS = {
+  serif: Platform.select({ android: "serif", default: "Georgia, serif" }),
+  condensed: Platform.select({
+    android: "sans-serif-condensed",
+    default: "'Arial Narrow', sans-serif",
+  }),
+  typewriter: Platform.select({ android: "monospace", default: "'Courier New', monospace" }),
+};
+
+/** Each theme: colors, a still background scene (see ThemeScene), and optionally its own font. */
 export const THEMES = {
-  blue: { label: "Blue", palette: BLUE },
+  blue: { label: "Blue", font: undefined, palette: BLUE },
   purple: {
     label: "Purple",
+    font: FONTS.serif,
     palette: {
       bg: "#07040f",
       surface: "#110a1f",
@@ -39,6 +52,7 @@ export const THEMES = {
   },
   green: {
     label: "Green",
+    font: FONTS.condensed,
     palette: {
       bg: "#020a07",
       surface: "#07140f",
@@ -54,6 +68,7 @@ export const THEMES = {
   },
   sunset: {
     label: "Sunset",
+    font: FONTS.typewriter,
     palette: {
       bg: "#0d0702",
       surface: "#1a0f06",
@@ -69,6 +84,7 @@ export const THEMES = {
   },
   black: {
     label: "Black",
+    font: undefined,
     palette: {
       ...BLUE,
       bg: "#000000",
@@ -116,6 +132,11 @@ export const themeAtom = Atom.kvs({
 
 /** Raw colors of the current theme, for places that can't take a className. */
 export const useColors = (): Colors => PALETTES[useAtomValue(themeAtom)];
+
+export const useThemeName = () => useAtomValue(themeAtom);
+
+/** The current theme's font, or undefined for the system font. */
+export const useFont = (): string | undefined => THEMES[useAtomValue(themeAtom)].font;
 
 let applied: ThemeName = "blue";
 

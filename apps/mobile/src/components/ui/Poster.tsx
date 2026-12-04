@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "./Text";
 
 const SIZES = {
   sm: { width: 44, height: 66, radius: 10, font: 18 },
