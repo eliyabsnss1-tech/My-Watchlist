@@ -154,6 +154,7 @@ const JustWatchSearch = Schema.Struct({
               Schema.Array(
                 Schema.Struct({
                   standardWebURL: opt(Schema.String),
+                  deeplink: opt(Schema.String),
                   package: Schema.Struct({ clearName: Schema.String }),
                 }),
               ),
@@ -166,11 +167,13 @@ const JustWatchSearch = Schema.Struct({
 });
 
 // The query JustWatch's own site sends, cut down to what's needed here.
-const JUSTWATCH_SEARCH = `query GetSearchTitles($searchTitlesFilter: TitleFilter!, $country: Country!, $language: Language!, $first: Int!, $filter: OfferFilter!) {
+const justWatchSearch = (
+  appLinks: boolean,
+) => `query GetSearchTitles($searchTitlesFilter: TitleFilter!, $country: Country!, $language: Language!, $first: Int!, $filter: OfferFilter!) {
   popularTitles(country: $country, filter: $searchTitlesFilter, first: $first, sortBy: POPULAR, sortRandomSeed: 0) {
     edges { node { ... on MovieOrShowOrSeasonOrEpisode {
       content(country: $country, language: $language) { ... on MovieOrShowOrSeasonContent { externalIds { tmdbId } } }
-      offers(country: $country, platform: WEB, filter: $filter) { standardWebURL package { clearName } }
+      offers(country: $country, platform: WEB, filter: $filter) { standardWebURL ${appLinks ? "deeplink: deeplinkURL(platform: ANDROID_TV)" : ""} package { clearName } }
     } } }
   }
 }`;
@@ -646,28 +649,31 @@ const make = Effect.gen(function* () {
     t: TitleRef,
     country: string,
   ) {
-    const res = yield* client
-      .post("https://apis.justwatch.com/graphql", {
-        body: HttpBody.jsonUnsafe({
-          operationName: "GetSearchTitles",
-          query: JUSTWATCH_SEARCH,
-          variables: {
-            first: 10,
-            searchTitlesFilter: {
-              searchQuery: t.title,
-              objectTypes: [t.type === "movie" ? "MOVIE" : "SHOW"],
+    const query = (appLinks: boolean) =>
+      client
+        .post("https://apis.justwatch.com/graphql", {
+          body: HttpBody.jsonUnsafe({
+            operationName: "GetSearchTitles",
+            query: justWatchSearch(appLinks),
+            variables: {
+              first: 10,
+              searchTitlesFilter: {
+                searchQuery: t.title,
+                objectTypes: [t.type === "movie" ? "MOVIE" : "SHOW"],
+              },
+              country: country.toUpperCase(),
+              language: "en",
+              filter: { bestOnly: false },
             },
-            country: country.toUpperCase(),
-            language: "en",
-            filter: { bestOnly: false },
-          },
-        }),
-      })
-      .pipe(
-        Effect.flatMap(HttpClientResponse.schemaBodyJson(JustWatchSearch)),
-        noTraceHeaders,
-        Effect.mapError((cause) => new CatalogRequestError({ source: "justwatch", cause })),
-      );
+          }),
+        })
+        .pipe(
+          Effect.flatMap(HttpClientResponse.schemaBodyJson(JustWatchSearch)),
+          noTraceHeaders,
+          Effect.mapError((cause) => new CatalogRequestError({ source: "justwatch", cause })),
+        );
+    // App links are an undocumented field; if JustWatch rejects it, ask again without.
+    const res = yield* query(true).pipe(Effect.catch(() => query(false)));
     const match = res.data.popularTitles.edges.find(
       (e) => e.node.content?.externalIds?.tmdbId === String(t.tmdbId),
     );
@@ -675,6 +681,7 @@ const make = Effect.gen(function* () {
       (match?.node.offers ?? []).map((o) => ({
         service: o.package.clearName,
         url: o.standardWebURL ?? "",
+        deeplink: o.deeplink ?? "",
       })),
     );
   });

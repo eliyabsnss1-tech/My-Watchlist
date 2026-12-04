@@ -10,7 +10,7 @@ describe("title pages from Wikidata", () => {
     assert.deepStrictEqual(
       titlePagesFrom({ netflix: ["80057281"], disney: [`entity-${UUID}`], hbo: [`show/${UUID}`] }),
       {
-        netflix: "https://www.netflix.com/title/80057281",
+        netflix: "https://www.netflix.com/watch/80057281",
         disney: `https://www.disneyplus.com/browse/entity-${UUID}`,
         hbo: `https://play.hbomax.com/show/${UUID}`,
       },
@@ -31,7 +31,7 @@ describe("provider links", () => {
 
   it("opens the title page when there is one, and searches the service when not", () => {
     assert.deepStrictEqual(providerLink("Netflix basic with Ads", "Stranger Things", pages), {
-      url: "https://www.netflix.com/title/80057281",
+      url: "https://www.netflix.com/watch/80057281",
       exact: true,
     });
     assert.deepStrictEqual(providerLink("Disney Plus", "Andor & Co", pages), {
@@ -85,10 +85,23 @@ describe("title pages from JustWatch offers", () => {
         { service: "HBO Max", url: `https://play.max.com/movie/${UUID}` },
       ]),
       {
-        netflix: "https://www.netflix.com/title/80057281",
+        netflix: "https://www.netflix.com/watch/80057281",
         disney: `https://www.disneyplus.com/browse/entity-${UUID}`,
         hbo: `https://play.hbomax.com/movie/${UUID}`,
       },
+    );
+  });
+
+  it("prefers a Disney+ app link that plays the title", () => {
+    assert.deepStrictEqual(
+      pagesFromOffers([
+        {
+          service: "Disney Plus",
+          url: `https://www.disneyplus.com/browse/entity-${UUID}`,
+          deeplink: `https://www.disneyplus.com/play/${UUID}`,
+        },
+      ]),
+      { disney: `https://www.disneyplus.com/play/${UUID}` },
     );
   });
 

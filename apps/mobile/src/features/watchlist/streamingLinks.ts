@@ -74,14 +74,25 @@ export const hboPageFrom = (url: string): string | undefined => {
   return m?.[1] && !m[1].startsWith("/search") ? `https://play.hbomax.com${m[1]}` : undefined;
 };
 
-/** Title pages from JustWatch offers: each offer's service name and web URL. */
+/** Title pages from JustWatch offers: each offer's service name, web URL and app link. */
 export const pagesFromOffers = (
-  offers: ReadonlyArray<{ readonly service: string; readonly url: string }>,
+  offers: ReadonlyArray<{
+    readonly service: string;
+    readonly url: string;
+    readonly deeplink?: string;
+  }>,
 ): TitlePages => {
   const ids = (service: RegExp, url: RegExp) =>
     offers.flatMap((o) => (service.test(o.service) ? (url.exec(o.url)?.[1] ?? []) : []));
   const hbo = offers.flatMap((o) =>
     /^(hbo )?max$/i.test(o.service) ? (hboPageFrom(o.url) ?? []) : [],
+  )[0];
+  // Disney+ app links play the title; its web pages only show it.
+  const disneyPlay = offers.flatMap((o) =>
+    /^disney/i.test(o.service) &&
+    /^https:\/\/www\.disneyplus\.com\/(play|video)\/[\w-]+$/.test(o.deeplink ?? "")
+      ? [o.deeplink ?? ""]
+      : [],
   )[0];
   return {
     ...titlePagesFrom({
@@ -90,6 +101,7 @@ export const pagesFromOffers = (
       hbo: [],
     }),
     ...(hbo ? { hbo } : {}),
+    ...(disneyPlay ? { disney: disneyPlay } : {}),
   };
 };
 
@@ -103,7 +115,8 @@ export const titlePagesFrom = (ids: {
   const disney = ids.disney.find((v) => DISNEY_ID.test(v));
   const hbo = ids.hbo.find((v) => HBO_ID.test(v));
   return {
-    ...(netflix ? { netflix: `https://www.netflix.com/title/${netflix}` } : {}),
+    // `watch` starts playing; Netflix shows the title page instead when it can't.
+    ...(netflix ? { netflix: `https://www.netflix.com/watch/${netflix}` } : {}),
     ...(disney ? { disney: `https://www.disneyplus.com/browse/${disney}` } : {}),
     ...(hbo ? { hbo: `https://play.hbomax.com/${hbo}` } : {}),
   };
