@@ -58,6 +58,10 @@ export function ElementScopeScreen() {
             setInput(text);
             if (!text.trim() && query) search("");
           }}
+          onClear={() => {
+            setInput("");
+            if (query) search("");
+          }}
           onSubmitEditing={() => run(input)}
           placeholder="Try “smartphone”, “H2O” or “gold”"
           returnKeyType="search"
