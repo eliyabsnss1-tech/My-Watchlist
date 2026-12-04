@@ -81,7 +81,7 @@ export function StatsSheet() {
   return (
     <DragSheet title="Your watchlist in numbers">
       <LinearGradient
-        colors={["#4d8bff", "#1a3a9c"]}
+        colors={[colors.primary, colors.primaryStrong]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ borderRadius: 28, padding: 20 }}

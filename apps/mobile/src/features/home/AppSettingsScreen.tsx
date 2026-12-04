@@ -1,7 +1,7 @@
-import { useAtomSet } from "@effect/atom-react";
+import { useAtom, useAtomSet } from "@effect/atom-react";
 import * as Updates from "expo-updates";
-import { RefreshCw } from "lucide-react-native";
-import { ScrollView, Text } from "react-native";
+import { Check, RefreshCw } from "lucide-react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
@@ -9,11 +9,14 @@ import { Button } from "../../components/ui/Button";
 import { Screen } from "../../components/ui/Screen";
 import { SettingsGroup } from "../../components/ui/SettingsGroup";
 import { makeSnack, snackAtom } from "../../components/ui/Snackbar";
+import { THEME_NAMES, THEMES } from "../../theme";
+import { themeAtom } from "./state";
 
 /** Settings for the whole app; each app keeps its own settings in its own screen. */
 export function AppSettingsScreen() {
   const insets = useSafeAreaInsets();
   const setSnack = useAtomSet(snackAtom);
+  const [theme, setTheme] = useAtom(themeAtom);
   const info = (title: string, message?: string) =>
     setSnack(makeSnack({ kind: "info", title, ...(message ? { message } : {}) }));
 
@@ -41,6 +44,47 @@ export function AppSettingsScreen() {
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 100 }}
       >
+        <SettingsGroup title="Theme">
+          <View className="flex-row flex-wrap justify-between">
+            {THEME_NAMES.map((name) => {
+              const { label, palette } = THEMES[name];
+              const selected = name === theme;
+              return (
+                <Pressable
+                  key={name}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`${label} theme`}
+                  accessibilityState={{ selected }}
+                  onPress={() => setTheme(name)}
+                  className="w-[58px] items-center gap-1.5 active:opacity-70"
+                >
+                  <View
+                    style={{
+                      backgroundColor: palette.surface2,
+                      borderColor: selected ? palette.accent : palette.line,
+                    }}
+                    className="size-12 items-center justify-center rounded-full border-2"
+                  >
+                    <View
+                      style={{ backgroundColor: palette.primary }}
+                      className="size-7 items-center justify-center rounded-full"
+                    >
+                      {selected ? <Check size={16} color="#ffffff" strokeWidth={3} /> : null}
+                    </View>
+                  </View>
+                  <Text
+                    className={
+                      selected ? "text-[12px] font-semibold text-ink" : "text-[12px] text-muted"
+                    }
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </SettingsGroup>
+
         <SettingsGroup title="Updates">
           <Text className="text-[14px] leading-5 text-muted">
             {Updates.isEnabled

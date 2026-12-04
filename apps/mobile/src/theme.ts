@@ -1,6 +1,8 @@
+import { Uniwind } from "uniwind";
+
 // Raw values for places that can't take a className (navigation, icons, gradients, Reanimated).
-// Keep in step with src/global.css.
-export const colors = {
+// The default matches src/global.css; applyTheme swaps both.
+const BLUE = {
   bg: "#02050d",
   surface: "#08101f",
   surface2: "#0e1830",
@@ -10,13 +12,101 @@ export const colors = {
   muted: "#8fa2cc",
   primary: "#3b7cff",
   primaryStrong: "#2a62e8",
-  onPrimary: "#ffffff",
   accent: "#7cc6ff",
+};
+
+export const THEMES = {
+  blue: { label: "Blue", palette: BLUE },
+  purple: {
+    label: "Purple",
+    palette: {
+      bg: "#07040f",
+      surface: "#110a1f",
+      surface2: "#1a1030",
+      surface3: "#241641",
+      line: "#2e1d52",
+      ink: "#f3eeff",
+      muted: "#a898cc",
+      primary: "#8b5cf6",
+      primaryStrong: "#7c3aed",
+      accent: "#c4b5fd",
+    },
+  },
+  green: {
+    label: "Green",
+    palette: {
+      bg: "#020a07",
+      surface: "#07140f",
+      surface2: "#0c1f18",
+      surface3: "#122b22",
+      line: "#18382c",
+      ink: "#ecfff6",
+      muted: "#8fbfa8",
+      primary: "#10b981",
+      primaryStrong: "#059669",
+      accent: "#6ee7b7",
+    },
+  },
+  sunset: {
+    label: "Sunset",
+    palette: {
+      bg: "#0d0702",
+      surface: "#1a0f06",
+      surface2: "#26170a",
+      surface3: "#331f0e",
+      line: "#402814",
+      ink: "#fff6ee",
+      muted: "#ccab8f",
+      primary: "#f97316",
+      primaryStrong: "#ea580c",
+      accent: "#fdba74",
+    },
+  },
+  black: {
+    label: "Black",
+    palette: {
+      ...BLUE,
+      bg: "#000000",
+      surface: "#0a0a0a",
+      surface2: "#141414",
+      surface3: "#1e1e1e",
+      line: "#262626",
+      ink: "#f5f5f5",
+      muted: "#a3a3a3",
+    },
+  },
+};
+
+export type ThemeName = keyof typeof THEMES;
+export const THEME_NAMES = [
+  "blue",
+  "purple",
+  "green",
+  "sunset",
+  "black",
+] as const satisfies ReadonlyArray<ThemeName>;
+
+export const colors = {
+  ...BLUE,
+  onPrimary: "#ffffff",
   ok: "#34d399",
   danger: "#ff6b81",
   star: "#ffc857",
   scrim: "rgba(0, 2, 8, 0.7)",
-} as const;
+};
+
+/** Points `colors` and the className colors (`bg-surface`, `text-primary`, …) at one theme. */
+export const applyTheme = (name: ThemeName) => {
+  const { palette } = THEMES[name];
+  Object.assign(colors, palette);
+  const vars = Object.fromEntries(
+    Object.entries(palette).map(([k, v]) => [
+      `--color-${k.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`)}`,
+      v,
+    ]),
+  );
+  for (const theme of ["light", "dark"] as const) Uniwind.updateCSSVariables(theme, vars);
+};
 
 // Material 3 motion tokens (Android's standard easing curves).
 export const motion = {

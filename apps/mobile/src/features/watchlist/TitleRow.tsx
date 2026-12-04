@@ -89,7 +89,7 @@ export function PosterTint({ uri }: { readonly uri: string }) {
         style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.7 }}
       />
       <LinearGradient
-        colors={["rgba(2,5,13,0.1)", "rgba(2,5,13,0.75)", "rgba(2,5,13,1)"]}
+        colors={[`${colors.bg}1a`, `${colors.bg}bf`, colors.bg]}
         locations={[0, 0.5, 0.92]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}

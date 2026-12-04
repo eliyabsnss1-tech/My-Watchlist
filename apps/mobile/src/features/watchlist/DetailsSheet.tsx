@@ -202,7 +202,7 @@ function Backdrop({ uri }: { readonly uri: string }) {
         style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
       />
       <LinearGradient
-        colors={["rgba(2,5,13,0)", "rgba(2,5,13,0.38)", "rgba(2,5,13,0.6)"]}
+        colors={[`${colors.bg}00`, `${colors.bg}61`, `${colors.bg}99`]}
         locations={[0, 0.4, 1]}
         style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
       />

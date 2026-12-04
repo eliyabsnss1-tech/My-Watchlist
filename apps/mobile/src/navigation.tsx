@@ -1,5 +1,10 @@
 import { createDrawerNavigator } from "@react-navigation/drawer";
-import { createStaticNavigation, DarkTheme, type Theme } from "@react-navigation/native";
+import {
+  createStaticNavigation,
+  DarkTheme,
+  type NavigationState,
+  type Theme,
+} from "@react-navigation/native";
 import {
   createNativeStackNavigator,
   type NativeStackNavigationOptions,
@@ -19,13 +24,13 @@ import { WatchlistScreen } from "./features/watchlist/WatchlistScreen";
 import { colors } from "./theme";
 
 /** Bottom sheet route: the native sheet gives drag-down-to-close and the back gesture. */
-const sheet: NativeStackNavigationOptions = {
+const sheet = ({ theme }: { theme: Theme }): NativeStackNavigationOptions => ({
   presentation: "formSheet",
   sheetAllowedDetents: [0.94],
   sheetCornerRadius: 28,
   sheetGrabberVisible: true,
-  contentStyle: { backgroundColor: colors.bg },
-};
+  contentStyle: { backgroundColor: theme.colors.background },
+});
 
 /** Drawn by the screen itself (DragSheet): drag down from anywhere to close. */
 const dragSheet: NativeStackNavigationOptions = {
@@ -36,11 +41,11 @@ const dragSheet: NativeStackNavigationOptions = {
 
 const WatchlistStack = createNativeStackNavigator({
   initialRouteName: "WatchlistHome",
-  screenOptions: {
+  screenOptions: ({ theme }) => ({
     headerShown: false,
-    contentStyle: { backgroundColor: colors.bg },
+    contentStyle: { backgroundColor: theme.colors.background },
     animation: "slide_from_right",
-  },
+  }),
   screens: {
     WatchlistHome: { screen: WatchlistScreen, linking: "" },
     Settings: SettingsScreen,
@@ -53,31 +58,31 @@ const WatchlistStack = createNativeStackNavigator({
 });
 
 const ElementScopeStack = createNativeStackNavigator({
-  screenOptions: {
+  screenOptions: ({ theme }) => ({
     headerShown: false,
-    contentStyle: { backgroundColor: colors.bg },
-  },
+    contentStyle: { backgroundColor: theme.colors.background },
+  }),
   screens: {
     ElementScopeHome: { screen: ElementScopeScreen, options: { title: "ElementScope" } },
-    Element: { screen: ElementSheet, options: { ...sheet, title: "Element" } },
+    Element: { screen: ElementSheet, options: (p) => ({ ...sheet(p), title: "Element" }) },
   },
 });
 
 const Drawer = createDrawerNavigator({
   drawerContent: (props) => <DrawerContent {...props} />,
-  screenOptions: {
+  screenOptions: ({ theme }) => ({
     headerShown: false,
     drawerType: "front",
     drawerPosition: "left",
     overlayColor: colors.scrim,
     swipeEdgeWidth: 36,
     drawerStyle: {
-      backgroundColor: colors.surface,
+      backgroundColor: theme.colors.card,
       width: 300,
       borderTopRightRadius: 28,
       borderBottomRightRadius: 28,
     },
-  },
+  }),
   screens: {
     Home: HomeScreen,
     // Not in the side menu: opened from the gear on the home screen.
@@ -87,28 +92,34 @@ const Drawer = createDrawerNavigator({
   },
 });
 
-const theme: Theme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    primary: colors.primary,
-    background: colors.bg,
-    card: colors.surface,
-    text: colors.ink,
-    border: colors.line,
-    notification: colors.primary,
-  },
-};
-
 const Navigation = createStaticNavigation(Drawer);
 
+// Kept across a theme change, which remounts the navigation, so it reopens where it was.
+let lastState: NavigationState | undefined;
+
 export function AppNavigation() {
+  const theme: Theme = {
+    ...DarkTheme,
+    colors: {
+      ...DarkTheme.colors,
+      primary: colors.primary,
+      background: colors.bg,
+      card: colors.surface,
+      text: colors.ink,
+      border: colors.line,
+      notification: colors.primary,
+    },
+  };
   // The app is laid out left-to-right; without this the drawer follows the phone's language direction.
   return (
     <Navigation
       theme={theme}
       direction="ltr"
       linking={{ enabled: "auto", prefixes: ["myapps://"] }}
+      {...(lastState ? { initialState: lastState } : {})}
+      onStateChange={(state) => {
+        lastState = state;
+      }}
     />
   );
 }
