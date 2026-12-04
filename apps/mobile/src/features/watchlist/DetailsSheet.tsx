@@ -24,6 +24,7 @@ import { DragSheet } from "../../components/ui/DragSheet";
 import { makeSnack, snackAtom } from "../../components/ui/Snackbar";
 import { cn } from "../../lib/cn";
 import { haptic } from "../../lib/haptics";
+import { openFresh } from "../../lib/openFresh";
 import { colors } from "../../theme";
 import { fmtDate, fmtRuntime, isFuture, year } from "../../lib/time";
 import type { WatchlistParamList } from "../../navigation-types";
@@ -119,7 +120,7 @@ function ProviderGroup({
               key={name}
               accessibilityRole="link"
               accessibilityLabel={`${link.exact ? "Open" : "Search for"} ${title} on ${name}`}
-              onPress={() => void Linking.openURL(link.url)}
+              onPress={() => openFresh(link.url)}
               className="w-[68px] items-center gap-1.5 active:opacity-60"
             >
               {logo ? (
