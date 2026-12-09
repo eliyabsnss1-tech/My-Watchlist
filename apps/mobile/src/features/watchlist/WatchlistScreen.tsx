@@ -11,9 +11,11 @@ import {
   KeyRound,
   Plus,
   RotateCcw,
+  Search,
   Settings2,
   Trash2,
   Tv,
+  X,
 } from "lucide-react-native";
 import { useRef, useState, type RefObject } from "react";
 import { Pressable, Text, View, type HostInstance } from "react-native";
@@ -34,6 +36,7 @@ import { FlyingBadge, type Flight } from "../../components/ui/FlyingBadge";
 import { IconButton } from "../../components/ui/IconButton";
 import { Screen } from "../../components/ui/Screen";
 import { Segmented } from "../../components/ui/Segmented";
+import { TextField } from "../../components/ui/TextField";
 import {
   markSwipe,
   SwipeRow,
@@ -89,6 +92,28 @@ const scrollStopped = () => {
 const tapIsReal = () =>
   !scrolling && performance.now() - scrollStoppedAt > 200 && !swipedRecently();
 
+function NoMatch({
+  query,
+  elsewhere,
+  tab,
+}: {
+  readonly query: string;
+  readonly elsewhere: number;
+  readonly tab: string;
+}) {
+  return (
+    <EmptyState
+      icon={Search}
+      title={`Nothing here matches “${query.trim()}”`}
+      body={
+        elsewhere
+          ? `${elsewhere} in ${tab}. Swipe or tap the tab to see it.`
+          : "Tap + to search for it and add it."
+      }
+    />
+  );
+}
+
 export function WatchlistScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<WatchlistParamList>>();
   const list = useAtomValue(listAtom);
@@ -99,6 +124,9 @@ export function WatchlistScreen() {
   useAtomMount(refreshStaleAtom);
 
   const todo = list.filter((x) => !x.watched).length;
+  const [query, setQuery] = useState("");
+  const shown = (seg: Segment) =>
+    List.visible(list, seg, settings.sort).filter((x) => List.matches(x, query));
   const [openSeries, setOpenSeries] = useState<ReadonlySet<string>>(new Set());
   const toggleSeries = (id: string) =>
     setOpenSeries((s) => {
@@ -267,6 +295,23 @@ export function WatchlistScreen() {
           />
         </View>
       ) : null}
+      {list.length ? (
+        <View className="mx-4 mb-2 flex-row items-center gap-2">
+          <TextField
+            className="flex-1"
+            icon={Search}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search my list"
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
+          />
+          {query ? (
+            <IconButton icon={X} label="Clear search" size="sm" onPress={() => setQuery("")} />
+          ) : null}
+        </View>
+      ) : null}
       <View
         style={{ flex: 1, overflow: "hidden" }}
         onLayout={(e) => setPagerWidth(e.nativeEvent.layout.width)}
@@ -286,7 +331,7 @@ export function WatchlistScreen() {
                       onScrollEndDrag={scrollStopped}
                       onMomentumScrollBegin={scrollStarted}
                       onMomentumScrollEnd={scrollStopped}
-                      data={List.groupSeries(List.visible(list, seg, settings.sort))}
+                      data={List.groupSeries(shown(seg))}
                       keyExtractor={(g) =>
                         g.length > 1 ? `series:${List.seriesName(g)}` : g[0]!.key
                       }
@@ -307,7 +352,13 @@ export function WatchlistScreen() {
                         ) : null
                       }
                       ListEmptyComponent={
-                        !list.length ? (
+                        query.trim() && list.length ? (
+                          <NoMatch
+                            query={query}
+                            elsewhere={shown(seg === "todo" ? "done" : "todo").length}
+                            tab={seg === "todo" ? "Watched" : "To watch"}
+                          />
+                        ) : !list.length ? (
                           <EmptyState
                             icon={Bookmark}
                             title="Your watchlist is empty"

@@ -40,6 +40,9 @@ type Where = {
   readonly note?: string;
 };
 
+// TMDB doesn't track Israeli services, so "not streaming" would be wrong for Israeli titles.
+const ISRAELI: Where = { kind: "unknown", logos: [], text: "Israeli · tap for Israeli services" };
+
 function whereLine(item: SavedTitle, settings: Settings): Where {
   const p = item.prov;
   const country = REGIONS[settings.region] ?? settings.region;
@@ -58,10 +61,12 @@ function whereLine(item: SavedTitle, settings: Settings): Where {
       const how = p.rent.length && p.buy.length ? "Rent or buy" : p.rent.length ? "Rent" : "Buy";
       return { kind: "shop", logos: logosOf(shops), text: namesOf(shops), note: how.toLowerCase() };
     }
+    if (item.il) return ISRAELI;
     return { kind: "none", logos: [], text: `Not streaming in ${country}` };
   }
   if (coming) return { kind: "coming", logos: [], text: coming };
   if (item.channel) return { kind: "stream", logos: [], text: `On ${item.channel}` };
+  if (item.il) return ISRAELI;
   return { kind: "unknown", logos: [], text: "Where to watch: tap to check" };
 }
 

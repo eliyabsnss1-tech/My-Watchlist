@@ -151,13 +151,18 @@ export const refreshStaleAtom = runtime.atom((get) =>
       .filter((x) => {
         const old = !x.refreshed || now - x.refreshed > WEEK;
         if (x.src !== "tmdb") {
-          if (!settings.tmdbKey) return x.src === "tvmaze" && old;
+          // `il === undefined`: saved before Israeli titles were detected.
+          if (!settings.tmdbKey) return x.src === "tvmaze" && (old || x.il === undefined);
           // Not matched to TMDB yet, or its where-to-watch is missing, stale or for another country.
           return (
             x.tmdbId === undefined ||
-            (x.src === "tvmaze" && old) ||
+            (x.src === "tvmaze" && (old || x.il === undefined)) ||
             (x.tmdbId > 0 &&
-              (old || !x.prov || x.prov.region !== settings.region || x.prov.likely === undefined))
+              (old ||
+                !x.prov ||
+                x.prov.region !== settings.region ||
+                x.prov.likely === undefined ||
+                x.il === undefined))
           );
         }
         return (
@@ -167,6 +172,7 @@ export const refreshStaleAtom = runtime.atom((get) =>
             !x.refreshed ||
             now - x.refreshed > WEEK ||
             x.prov.likely === undefined ||
+            x.il === undefined ||
             (x.type === "movie" && x.coll === undefined))
         );
       })

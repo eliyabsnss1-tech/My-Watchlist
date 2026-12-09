@@ -35,6 +35,17 @@ export const SORTS: Readonly<Record<SortOrder, (a: SavedTitle, b: SavedTitle) =>
 export const visible = (list: List, seg: "todo" | "done", sort: SortOrder): Array<SavedTitle> =>
   list.filter((x) => (seg === "todo" ? !x.watched : x.watched)).sort(SORTS[sort]);
 
+/** For the search box above the list: title (English or Hebrew), network or genre. */
+export const matches = (item: SavedTitle, query: string): boolean => {
+  const q = query.trim().toLocaleLowerCase();
+  return (
+    !q ||
+    [item.title, item.orig, item.channel, ...item.genres].some((s) =>
+      s?.toLocaleLowerCase().includes(q),
+    )
+  );
+};
+
 export const add = (list: List, item: CatalogItem, now: number): List =>
   list.some((x) => x.key === item.key)
     ? list

@@ -27,6 +27,7 @@ import { haptic } from "../../lib/haptics";
 import { colors } from "../../theme";
 import { fmtDate, fmtRuntime, isFuture, year } from "../../lib/time";
 import type { WatchlistParamList } from "../../navigation-types";
+import { israeliLinks } from "./israel";
 import { REGIONS, type Availability, type CatalogItem } from "./model";
 import {
   addTitleAtom,
@@ -128,6 +129,48 @@ function ProviderGroup({
         ))}
       </View>
     </View>
+  );
+}
+
+/** Searches on Israeli TV services, which TMDB and JustWatch don't list. */
+function WatchInIsrael({ item }: { readonly item: CatalogItem }) {
+  const { links, everywhere } = israeliLinks(item);
+  return (
+    <Section title="Watch in Israel">
+      {item.il ? (
+        <AppText variant="caption" className="mb-3">
+          Israeli title. Israeli TV services aren't in the usual streaming data, so search them
+          here.
+        </AppText>
+      ) : null}
+      <View className="flex-row flex-wrap gap-2">
+        {links.map((l) => (
+          <Pressable
+            key={l.name}
+            accessibilityRole="link"
+            accessibilityLabel={`Search ${l.name}`}
+            onPress={() => void Linking.openURL(l.url)}
+            className="h-10 flex-row items-center gap-2 rounded-full bg-white/12 pl-1.5 pr-3.5 active:opacity-70"
+          >
+            <View
+              style={{ backgroundColor: l.color }}
+              className="size-7 items-center justify-center rounded-full"
+            >
+              <Text className="text-[10.5px] font-extrabold text-white">{l.badge}</Text>
+            </View>
+            <Text className="text-[14px] font-semibold text-ink">{l.name}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => void Linking.openURL(everywhere)}
+        className="mt-3 flex-row items-center gap-1.5 self-start py-1 active:opacity-60"
+      >
+        <Text className="text-[14px] font-semibold text-accent">Search everywhere</Text>
+        <ExternalLink size={14} color={colors.accent} strokeWidth={2.4} />
+      </Pressable>
+    </Section>
   );
 }
 
@@ -314,6 +357,8 @@ export function DetailsSheet() {
         ) : null}
       </View>
 
+      {it.il ? <WatchInIsrael item={it} /> : null}
+
       <Section
         title={
           prov
@@ -351,7 +396,9 @@ export function DetailsSheet() {
             </>
           ) : (
             <AppText variant="caption">
-              Not available to stream, rent or buy here right now.
+              {it.il
+                ? "TMDB lists no services for it here. Try the Israeli services above."
+                : "Not available to stream, rent or buy here right now."}
             </AppText>
           )
         ) : it.channel ? (
@@ -368,6 +415,8 @@ export function DetailsSheet() {
           <ExternalLink size={14} color={colors.accent} strokeWidth={2.4} />
         </Pressable>
       </Section>
+
+      {settings.region === "IL" && !it.il ? <WatchInIsrael item={it} /> : null}
 
       {it.overview ? (
         <Section title="Story">

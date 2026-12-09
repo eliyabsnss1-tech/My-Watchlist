@@ -54,6 +54,10 @@ export const CatalogItem = Schema.Struct({
   coll: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.Number, name: Schema.String }))),
   /** For titles from iTunes or TVmaze: the matching TMDB id (0 when TMDB has no match). */
   tmdbId: Schema.optional(Schema.Number),
+  /** Israeli title: TMDB doesn't list Israeli services, so the app links them instead. */
+  il: Schema.optional(Schema.Boolean),
+  /** Original Hebrew title, for Israeli titles. */
+  orig: Schema.optional(Schema.String),
 });
 export type CatalogItem = typeof CatalogItem.Type;
 

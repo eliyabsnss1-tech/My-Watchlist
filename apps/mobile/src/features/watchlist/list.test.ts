@@ -24,6 +24,16 @@ const title = (key: string, extra: Partial<SavedTitle> = {}): SavedTitle => ({
 });
 
 describe("watchlist list", () => {
+  it("list search matches title, Hebrew title, network and genre, ignoring case", () => {
+    const shtisel = title("Shtisel", { orig: "שטיסל", channel: "yes", genres: ["Drama"] });
+    assert.isTrue(List.matches(shtisel, "  shti "));
+    assert.isTrue(List.matches(shtisel, "שטי"));
+    assert.isTrue(List.matches(shtisel, "YES"));
+    assert.isTrue(List.matches(shtisel, "drama"));
+    assert.isTrue(List.matches(shtisel, ""));
+    assert.isFalse(List.matches(shtisel, "fauda"));
+  });
+
   it("deleting keeps the newest 15 and restoring puts the title back where it was", () => {
     let deleted = List.pushDeleted([], title("a", { watched: true }), 1);
     for (let i = 0; i < 20; i++) deleted = List.pushDeleted(deleted, title(`x${i}`), 2 + i);

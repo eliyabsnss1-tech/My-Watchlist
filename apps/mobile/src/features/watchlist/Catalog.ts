@@ -7,9 +7,17 @@ import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import type { Availability, CatalogItem, MediaType, Settings } from "./model";
+import { tmdbHebrewTitle, tmdbIsraeli, tvmazeIsraeli } from "./israel";
 import { likelyProviders } from "./likelyProviders";
 
 const opt = <S extends Schema.Constraint>(schema: S) => Schema.optional(Schema.NullOr(schema));
+
+const TmdbOrigin = {
+  original_language: opt(Schema.String),
+  original_title: opt(Schema.String),
+  original_name: opt(Schema.String),
+  origin_country: opt(Schema.Array(Schema.String)),
+};
 
 export class TmdbKeyRejectedError extends Schema.TaggedError<TmdbKeyRejectedError>()(
   "TmdbKeyRejectedError",
@@ -48,6 +56,7 @@ const TmdbListItem = Schema.Struct({
   poster_path: opt(Schema.String),
   vote_average: opt(Schema.Number),
   overview: opt(Schema.String),
+  ...TmdbOrigin,
 });
 const TmdbList = Schema.Struct({ results: Schema.Array(TmdbListItem) });
 
@@ -71,6 +80,8 @@ const TmdbDetails = Schema.Struct({
   overview: opt(Schema.String),
   tagline: opt(Schema.String),
   status: opt(Schema.String),
+  ...TmdbOrigin,
+  production_countries: opt(Schema.Array(Schema.Struct({ iso_3166_1: Schema.String }))),
   runtime: opt(Schema.Number),
   episode_run_time: opt(Schema.Array(Schema.Number)),
   number_of_seasons: opt(Schema.Number),
@@ -121,8 +132,13 @@ const TvmazeShow = Schema.Struct({
   averageRuntime: opt(Schema.Number),
   runtime: opt(Schema.Number),
   url: opt(Schema.String),
-  webChannel: opt(Schema.Struct({ name: Schema.String })),
-  network: opt(Schema.Struct({ name: Schema.String })),
+  language: opt(Schema.String),
+  webChannel: opt(
+    Schema.Struct({ name: Schema.String, country: opt(Schema.Struct({ code: Schema.String })) }),
+  ),
+  network: opt(
+    Schema.Struct({ name: Schema.String, country: opt(Schema.Struct({ code: Schema.String })) }),
+  ),
   _embedded: opt(
     Schema.Struct({
       episodes: Schema.Array(
@@ -154,6 +170,8 @@ const fromTmdbListItem = (r: typeof TmdbListItem.Type, type: MediaType): Catalog
   overview: r.overview ?? "",
   genres: [],
   runtime: 0,
+  il: tmdbIsraeli(r),
+  orig: tmdbHebrewTitle(r),
 });
 
 const TmdbRegionProviders = Schema.Struct({
@@ -230,6 +248,8 @@ const fromTmdbDetails = (
     status: d.status ?? "",
     prov: availability(d, region, tracked),
     refreshed: now,
+    il: tmdbIsraeli(d),
+    orig: tmdbHebrewTitle(d),
   };
   if (type === "movie") {
     const c = d.belongs_to_collection;
@@ -282,6 +302,7 @@ const fromTvmaze = (d: typeof TvmazeShow.Type, today: string, now: number): Cata
     runtime: d.averageRuntime ?? d.runtime ?? 0,
     channel: d.webChannel?.name ?? d.network?.name ?? "",
     url: https(d.url) || `https://www.tvmaze.com/shows/${d.id}`,
+    il: tvmazeIsraeli(d),
     ...(eps.length
       ? {
           seasons: eps.reduce((m, e) => Math.max(m, e.season ?? 0), 0),
@@ -528,6 +549,8 @@ const make = Effect.gen(function* () {
       prov: t.prov,
       coll: t.coll,
       genres: own.genres?.length ? own.genres : (t.genres ?? item.genres),
+      il: !!own.il || !!t.il,
+      orig: t.orig ?? "",
       refreshed: now,
     };
   });
