@@ -1,5 +1,11 @@
 import { createDrawerNavigator } from "@react-navigation/drawer";
-import { createStaticNavigation, DarkTheme, type Theme } from "@react-navigation/native";
+import {
+  createStaticNavigation,
+  DarkTheme,
+  getPathFromState,
+  getStateFromPath,
+  type Theme,
+} from "@react-navigation/native";
 import {
   createNativeStackNavigator,
   type NativeStackNavigationOptions,
@@ -98,6 +104,7 @@ const theme: Theme = {
 };
 
 const Navigation = createStaticNavigation(Drawer);
+const BASE = process.env.EXPO_BASE_URL ?? "";
 
 export function AppNavigation() {
   // The app is laid out left-to-right; without this the drawer follows the phone's language direction.
@@ -105,7 +112,14 @@ export function AppNavigation() {
     <Navigation
       theme={theme}
       direction="ltr"
-      linking={{ enabled: "auto", prefixes: ["myapps://"] }}
+      linking={{
+        enabled: "auto",
+        prefixes: ["myapps://"],
+        // The web build lives under a sub-path on GitHub Pages (app.json experiments.baseUrl).
+        getStateFromPath: (path, options) =>
+          getStateFromPath(path.startsWith(BASE) ? path.slice(BASE.length) || "/" : path, options),
+        getPathFromState: (state, options) => BASE + getPathFromState(state, options),
+      }}
     />
   );
 }

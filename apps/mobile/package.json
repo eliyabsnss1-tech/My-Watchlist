@@ -10,7 +10,8 @@
     "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vp test run --config ../../vite.config.ts --dir .",
     "update": "eas update --channel production --auto",
-    "build:apk": "eas build --platform android --profile preview"
+    "build:apk": "eas build --platform android --profile preview",
+    "build:web": "expo export --platform web --output-dir dist-web && node -e \"const fs=require('fs');fs.rmSync('../../app',{recursive:true,force:true});fs.renameSync('dist-web','../../app')\""
   },
   "dependencies": {
     "@effect/atom-react": "catalog:",

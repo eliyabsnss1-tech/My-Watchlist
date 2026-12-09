@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>My Apps</title>
+<script>
+  // GitHub Pages only has real files: reloading an app page like /My-Watchlist/app/watchlist lands here.
+  var base = "/My-Watchlist/app/";
+  if (location.pathname.indexOf(base) === 0) location.replace(base);
+  else location.replace("/My-Watchlist/");
+</script></head><body></body></html>
