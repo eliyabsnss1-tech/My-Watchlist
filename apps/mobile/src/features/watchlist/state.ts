@@ -116,6 +116,16 @@ export const detailsAtom = Atom.family((key: string) =>
   ),
 );
 
+/** The title's own Netflix, Disney+ and HBO Max pages; empty until (or unless) Wikidata answers. */
+export const titlePagesAtom = Atom.family((title: Catalog.TitleRef) =>
+  runtime.atom(
+    Effect.gen(function* () {
+      const catalog = yield* Catalog.Catalog;
+      return yield* catalog.titlePages(title);
+    }),
+  ),
+);
+
 export const addTitleAtom = runtime.fn(
   Effect.fnUntraced(function* (item: CatalogItem, get: Atom.FnContext) {
     const now = yield* Clock.currentTimeMillis;

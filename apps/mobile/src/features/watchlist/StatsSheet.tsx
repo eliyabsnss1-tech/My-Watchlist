@@ -11,7 +11,7 @@ import {
   Tv,
   type LucideIcon,
 } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { AppText } from "../../components/ui/AppText";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -20,12 +20,14 @@ import { DragSheet } from "../../components/ui/DragSheet";
 import { Surface } from "../../components/ui/Surface";
 import { fmtDuration, fmtRuntime, monthDay, nowMillis, todayIso } from "../../lib/time";
 import type { WatchlistParamList } from "../../navigation-types";
-import { colors } from "../../theme";
+import { useColors, useCorners } from "../../theme";
 import { computeStats } from "./stats";
 import { listAtom } from "./state";
 import { posterUri } from "./TitleRow";
+import { Text } from "../../components/ui/Text";
 
 function Heading({ icon: Icon, title }: { readonly icon: LucideIcon; readonly title: string }) {
+  const colors = useColors();
   return (
     <View className="mb-3 mt-6 flex-row items-center gap-2 px-1">
       <Icon size={17} color={colors.accent} strokeWidth={2.4} />
@@ -47,6 +49,7 @@ function SplitCard({
   readonly count: number;
   readonly detail: string;
 }) {
+  const colors = useColors();
   return (
     <Surface className="flex-1 gap-1">
       <View className="mb-1 size-10 items-center justify-center rounded-2xl bg-surface-2">
@@ -60,6 +63,8 @@ function SplitCard({
 }
 
 export function StatsSheet() {
+  const colors = useColors();
+  const corners = useCorners();
   const navigation = useNavigation<NativeStackNavigationProp<WatchlistParamList>>();
   const list = useAtomValue(listAtom);
   if (!list.length) {
@@ -81,10 +86,10 @@ export function StatsSheet() {
   return (
     <DragSheet title="Your watchlist in numbers">
       <LinearGradient
-        colors={["#4d8bff", "#1a3a9c"]}
+        colors={[colors.primary, colors.primaryStrong]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={{ borderRadius: 28, padding: 20 }}
+        style={{ borderRadius: 28 * corners, padding: 20 }}
       >
         <Text className="text-[13px] font-semibold uppercase tracking-[0.8px] text-white/75">
           Time left to watch

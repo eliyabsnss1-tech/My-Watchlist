@@ -1,14 +1,15 @@
 import { ChevronDown, Layers } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { Poster } from "../../components/ui/Poster";
 import { cn } from "../../lib/cn";
 import { fmtRuntime, year } from "../../lib/time";
-import { colors } from "../../theme";
+import { useColors } from "../../theme";
 import type { SavedTitle } from "./model";
 import { PosterTint, posterUri } from "./TitleRow";
+import { Text } from "../../components/ui/Text";
 
 export interface SeriesRowProps {
   readonly name: string;
@@ -23,6 +24,7 @@ const FAN = 9;
 
 /** One row for several movies of the same series; tap to show or hide them. */
 export function SeriesRow({ name, items, open, onToggle, children }: SeriesRowProps) {
+  const colors = useColors();
   const years = [...new Set(items.map((x) => year(x.date)).filter(Boolean))];
   const minutes = items.reduce((s, x) => s + x.runtime, 0);
   const line1 = [

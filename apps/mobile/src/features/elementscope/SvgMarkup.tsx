@@ -1,22 +1,22 @@
 import { View } from "react-native";
 import { SvgCss } from "react-native-svg/css";
 
-import { colors } from "../../theme";
+import { useColors, type Colors } from "../../theme";
 import type { Model } from "./engine";
 import type { Selection } from "./state";
 
 // The engine draws with CSS classes and var(--x) colors, like the original website.
-// SvgCss inlines this stylesheet, so the pictures keep their look in the app's deep blue.
-const VARS = {
+// SvgCss inlines this stylesheet, so the pictures keep their look in the app's theme.
+const varsOf = (colors: Colors) => ({
   ink: colors.ink,
   mute: colors.muted,
   line: colors.line,
   soft: colors.surface2,
   card: colors.surface,
   accent: colors.primary,
-};
+});
 
-const CSS = `
+const cssOf = (colors: Colors, VARS: ReturnType<typeof varsOf>) => `
 .zn{fill:${colors.accent};stroke:${VARS.line};stroke-width:1}
 .zn.on{stroke:${VARS.accent};stroke-width:2.5}
 .zn.dim{opacity:.45}
@@ -41,25 +41,29 @@ const ENTITIES: Readonly<Record<string, string>> = {
   "#39": "’",
 };
 
-const withTheme = (svg: string): string =>
-  svg
-    .replace(
-      /var\(--(\w+)\)/g,
-      (_, name: string) => VARS[name as keyof typeof VARS] ?? colors.muted,
-    )
-    // Inline styles carry web-only animations and per-label sizes; keep only the sizes,
-    // as inline styles so they still win over the stylesheet.
-    .replace(/ style="([^"]*)"/g, (_, style: string) => {
-      const size = /font-size:\s*([\d.]+)px/.exec(style)?.[1];
-      return size ? ` style="font-size:${size}px"` : "";
-    })
-    // The SVG parser here neither decodes entities nor accepts a bare "<" in labels like "<0.1%",
-    // which browsers forgive. ‹ reads the same at label size.
-    .replace(/<(?![a-zA-Z/!?])/g, "‹")
-    .replace(/&(amp|lt|gt|quot|#39);/g, (_, e: string) => ENTITIES[e] ?? "")
-    // Hooks for the website's click handling and screen readers; not SVG props in React Native.
-    .replace(/ (?:data-[a-z]+|role|aria-label|tabindex)="[^"]*"/g, "")
-    .replace(/(<svg[^>]*>)/, `$1<style>${CSS}</style>`);
+const withTheme = (svg: string, colors: Colors): string => {
+  const VARS = varsOf(colors);
+  return (
+    svg
+      .replace(
+        /var\(--(\w+)\)/g,
+        (_, name: string) => VARS[name as keyof typeof VARS] ?? colors.muted,
+      )
+      // Inline styles carry web-only animations and per-label sizes; keep only the sizes,
+      // as inline styles so they still win over the stylesheet.
+      .replace(/ style="([^"]*)"/g, (_, style: string) => {
+        const size = /font-size:\s*([\d.]+)px/.exec(style)?.[1];
+        return size ? ` style="font-size:${size}px"` : "";
+      })
+      // The SVG parser here neither decodes entities nor accepts a bare "<" in labels like "<0.1%",
+      // which browsers forgive. ‹ reads the same at label size.
+      .replace(/<(?![a-zA-Z/!?])/g, "‹")
+      .replace(/&(amp|lt|gt|quot|#39);/g, (_, e: string) => ENTITIES[e] ?? "")
+      // Hooks for the website's click handling and screen readers; not SVG props in React Native.
+      .replace(/ (?:data-[a-z]+|role|aria-label|tabindex)="[^"]*"/g, "")
+      .replace(/(<svg[^>]*>)/, `$1<style>${cssOf(colors, VARS)}</style>`)
+  );
+};
 
 /** Adds on/dim classes to model parts and atom chips, the way the website highlighted them. */
 export function highlight(svg: string, model: Model, sel: Selection): string {
@@ -97,12 +101,13 @@ export interface SvgMarkupProps {
 export function SvgMarkup({ svg, maxHeight, className }: SvgMarkupProps) {
   const box = /viewBox="[\d.\s-]*?([\d.]+)\s+([\d.]+)"/.exec(svg);
   const ratio = box ? Number(box[1]) / Number(box[2]) : 1;
+  const colors = useColors();
   return (
     <View
       {...(className ? { className } : {})}
       style={{ width: "100%", aspectRatio: ratio, maxHeight, alignSelf: "center" }}
     >
-      <SvgCss xml={withTheme(svg)} width="100%" height="100%" />
+      <SvgCss xml={withTheme(svg, colors)} width="100%" height="100%" />
     </View>
   );
 }

@@ -1,14 +1,19 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Settings } from "lucide-react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { AppBar } from "../../components/ui/AppBar";
 import { AppText } from "../../components/ui/AppText";
+import { IconButton } from "../../components/ui/IconButton";
+import { BlockTexture } from "../../components/ui/Blocks";
 import { Screen } from "../../components/ui/Screen";
 import type { RootParamList } from "../../navigation-types";
 import { SECTIONS, type Section } from "../../sections";
+import { useBlocks, useCorners } from "../../theme";
 import { listAtom } from "../watchlist/state";
+import { Text } from "../../components/ui/Text";
 
 function greeting(hour: number): string {
   if (hour < 5) return "Good night";
@@ -27,6 +32,8 @@ function Tile({
   readonly onPress: () => void;
 }) {
   const Icon = section.icon;
+  const corners = useCorners();
+  const blocks = useBlocks();
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,8 +45,14 @@ function Tile({
         colors={section.gradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={{ borderRadius: 28, padding: 16, minHeight: 196, justifyContent: "space-between" }}
+        style={{
+          borderRadius: 28 * corners,
+          padding: 16,
+          minHeight: 196,
+          justifyContent: "space-between",
+        }}
       >
+        {blocks ? <BlockTexture opacity={0.18} /> : null}
         <View className="size-12 items-center justify-center rounded-2xl bg-white/20">
           <Icon size={26} color="#ffffff" strokeWidth={2.2} />
         </View>
@@ -72,7 +85,16 @@ export function HomeScreen() {
 
   return (
     <Screen>
-      <AppBar title="Home" />
+      <AppBar
+        title="Home"
+        actions={
+          <IconButton
+            icon={Settings}
+            label="Settings"
+            onPress={() => navigation.navigate("AppSettings")}
+          />
+        }
+      />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
         <AppText variant="caption" className="mb-4 px-1 text-[15px]">
           {greeting(hour)}

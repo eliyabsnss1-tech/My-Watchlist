@@ -1,10 +1,11 @@
 import { useAtom } from "@effect/atom-react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Chip } from "../../components/ui/Chip";
 import * as Engine from "./engine";
 import { Lines, Section } from "./parts";
 import { recentAtom } from "./state";
+import { Text } from "../../components/ui/Text";
 
 const Title = ({ children }: { readonly children: string }) => (
   <Text className="mb-2.5 text-[30px] font-semibold leading-[36px] tracking-tight text-ink">

@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react-native";
 import { useRef, useState, type RefObject } from "react";
-import { Pressable, Text, View, type HostInstance } from "react-native";
+import { Pressable, View, type HostInstance } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -44,17 +44,14 @@ import {
   type SwipeAction,
 } from "../../components/ui/SwipeRow";
 import type { WatchlistParamList } from "../../navigation-types";
-import { colors, motion } from "../../theme";
+import { useColors, motion } from "../../theme";
 import * as List from "./list";
 import type { SavedTitle } from "./model";
 import { SeriesRow } from "./SeriesRow";
 import { listAtom, refreshStaleAtom, segmentAtom, settingsAtom } from "./state";
 import { posterUri, TitleRow } from "./TitleRow";
 import { useWatchlistActions } from "./useWatchlistActions";
-
-const DELETE: SwipeAction = { label: "Delete", icon: Trash2, color: colors.danger };
-const WATCHED: SwipeAction = { label: "Watched", icon: Check, color: colors.ok };
-const UNWATCH: SwipeAction = { label: "To watch", icon: RotateCcw, color: colors.accent };
+import { Text } from "../../components/ui/Text";
 
 type Segment = "todo" | "done";
 // The two pages side by side, left to right, in the same order as the tabs.
@@ -115,6 +112,10 @@ function NoMatch({
 }
 
 export function WatchlistScreen() {
+  const colors = useColors();
+  const DELETE: SwipeAction = { label: "Delete", icon: Trash2, color: colors.danger };
+  const WATCHED: SwipeAction = { label: "Watched", icon: Check, color: colors.ok };
+  const UNWATCH: SwipeAction = { label: "To watch", icon: RotateCcw, color: colors.accent };
   const navigation = useNavigation<NativeStackNavigationProp<WatchlistParamList>>();
   const list = useAtomValue(listAtom);
   const settings = useAtomValue(settingsAtom);

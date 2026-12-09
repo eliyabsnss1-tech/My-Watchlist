@@ -15,7 +15,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { colors, motion } from "../../theme";
+import { useColors, motion } from "../../theme";
 import { AppText } from "./AppText";
 
 export interface DragSheetProps {
@@ -47,6 +47,7 @@ export function DragSheet({
   scrollRef,
   children,
 }: DragSheetProps) {
+  const colors = useColors();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { height: screen } = useWindowDimensions();

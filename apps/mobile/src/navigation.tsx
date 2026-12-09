@@ -13,6 +13,7 @@ import {
 
 import { ElementScopeScreen } from "./features/elementscope/ElementScopeScreen";
 import { ElementSheet } from "./features/elementscope/ElementSheet";
+import { AppSettingsScreen } from "./features/home/AppSettingsScreen";
 import { DrawerContent } from "./features/home/DrawerContent";
 import { HomeScreen } from "./features/home/HomeScreen";
 import { DeletedSheet } from "./features/watchlist/DeletedSheet";
@@ -21,16 +22,16 @@ import { SearchSheet } from "./features/watchlist/SearchSheet";
 import { SettingsScreen } from "./features/watchlist/SettingsScreen";
 import { StatsSheet } from "./features/watchlist/StatsSheet";
 import { WatchlistScreen } from "./features/watchlist/WatchlistScreen";
-import { colors } from "./theme";
+import { useColors } from "./theme";
 
 /** Bottom sheet route: the native sheet gives drag-down-to-close and the back gesture. */
-const sheet: NativeStackNavigationOptions = {
+const sheet = ({ theme }: { theme: Theme }): NativeStackNavigationOptions => ({
   presentation: "formSheet",
   sheetAllowedDetents: [0.94],
   sheetCornerRadius: 28,
   sheetGrabberVisible: true,
-  contentStyle: { backgroundColor: colors.bg },
-};
+  contentStyle: { backgroundColor: theme.colors.background },
+});
 
 /** Drawn by the screen itself (DragSheet): drag down from anywhere to close. */
 const dragSheet: NativeStackNavigationOptions = {
@@ -41,11 +42,11 @@ const dragSheet: NativeStackNavigationOptions = {
 
 const WatchlistStack = createNativeStackNavigator({
   initialRouteName: "WatchlistHome",
-  screenOptions: {
+  screenOptions: ({ theme }) => ({
     headerShown: false,
-    contentStyle: { backgroundColor: colors.bg },
+    contentStyle: { backgroundColor: theme.colors.background },
     animation: "slide_from_right",
-  },
+  }),
   screens: {
     WatchlistHome: { screen: WatchlistScreen, linking: "" },
     Settings: SettingsScreen,
@@ -58,55 +59,57 @@ const WatchlistStack = createNativeStackNavigator({
 });
 
 const ElementScopeStack = createNativeStackNavigator({
-  screenOptions: {
+  screenOptions: ({ theme }) => ({
     headerShown: false,
-    contentStyle: { backgroundColor: colors.bg },
-  },
+    contentStyle: { backgroundColor: theme.colors.background },
+  }),
   screens: {
     ElementScopeHome: { screen: ElementScopeScreen, options: { title: "ElementScope" } },
-    Element: { screen: ElementSheet, options: { ...sheet, title: "Element" } },
+    Element: { screen: ElementSheet, options: (p) => ({ ...sheet(p), title: "Element" }) },
   },
 });
 
 const Drawer = createDrawerNavigator({
   drawerContent: (props) => <DrawerContent {...props} />,
-  screenOptions: {
+  screenOptions: ({ theme }) => ({
     headerShown: false,
     drawerType: "front",
     drawerPosition: "left",
-    overlayColor: colors.scrim,
+    overlayColor: "rgba(0, 2, 8, 0.7)",
     swipeEdgeWidth: 36,
     drawerStyle: {
-      backgroundColor: colors.surface,
+      backgroundColor: theme.colors.card,
       width: 300,
       borderTopRightRadius: 28,
       borderBottomRightRadius: 28,
     },
-  },
+  }),
   screens: {
     Home: HomeScreen,
+    // Not a side-menu item: opened from the gears on Home and at the top of the side menu.
+    AppSettings: { screen: AppSettingsScreen, linking: "settings" },
     Watchlist: { screen: WatchlistStack, linking: "watchlist" },
     ElementScope: ElementScopeStack,
   },
 });
 
-const theme: Theme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    primary: colors.primary,
-    background: colors.bg,
-    card: colors.surface,
-    text: colors.ink,
-    border: colors.line,
-    notification: colors.primary,
-  },
-};
-
 const Navigation = createStaticNavigation(Drawer);
 const BASE = process.env.EXPO_BASE_URL ?? "";
 
 export function AppNavigation() {
+  const colors = useColors();
+  const theme: Theme = {
+    ...DarkTheme,
+    colors: {
+      ...DarkTheme.colors,
+      primary: colors.primary,
+      background: colors.bg,
+      card: colors.surface,
+      text: colors.ink,
+      border: colors.line,
+      notification: colors.primary,
+    },
+  };
   // The app is laid out left-to-right; without this the drawer follows the phone's language direction.
   return (
     <Navigation

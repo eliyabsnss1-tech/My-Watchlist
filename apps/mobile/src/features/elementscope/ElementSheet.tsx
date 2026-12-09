@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useRoute, type RouteProp } from "@react-navigation/native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Sheet } from "../../components/ui/Sheet";
 import type { ElementScopeParamList } from "../../navigation-types";
@@ -9,6 +9,7 @@ import { Note, Stat, StatGrid } from "./parts";
 import { preparedAtom } from "./state";
 import { ofWhat, share } from "./StructureModel";
 import { SvgMarkup } from "./SvgMarkup";
+import { Text } from "../../components/ui/Text";
 
 const PROTON = "#ef6b6b";
 const NEUTRON = "#8b93a7";
@@ -64,7 +65,7 @@ export function ElementSheet() {
     <Sheet>
       <View className="mb-4 flex-row items-center gap-4">
         <View
-          className="size-[88px] items-center justify-center rounded-[22px]"
+          className="size-[88px] items-center justify-center rounded-2xl"
           style={{ backgroundColor: e.color }}
         >
           <Text
@@ -95,7 +96,7 @@ export function ElementSheet() {
       </View>
 
       {item && prepared ? (
-        <View className="mb-3.5 rounded-[18px] bg-surface-2 px-4 py-3">
+        <View className="mb-3.5 rounded-xl bg-surface-2 px-4 py-3">
           <Text className="text-[14px] font-semibold leading-[21px] text-ink">
             In this item · {Engine.fmtPct(share(prepared, item))} {ofWhat(prepared)}
           </Text>

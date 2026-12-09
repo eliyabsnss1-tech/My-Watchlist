@@ -2,14 +2,15 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Clock, Layers, Star, Trash2, type LucideIcon } from "lucide-react-native";
 import { useRef } from "react";
-import { Pressable, Text, View, type HostInstance } from "react-native";
+import { Pressable, View, type HostInstance } from "react-native";
 
 import { Poster } from "../../components/ui/Poster";
 import { cn } from "../../lib/cn";
 import { haptic } from "../../lib/haptics";
 import { fmtDate, fmtRuntime, isFuture, year } from "../../lib/time";
-import { colors } from "../../theme";
+import { useColors, useCorners, type Colors } from "../../theme";
 import { REGIONS, type SavedTitle, type Settings } from "./model";
+import { Text } from "../../components/ui/Text";
 
 export const TMDB_IMG = "https://image.tmdb.org/t/p/";
 
@@ -70,17 +71,18 @@ function whereLine(item: SavedTitle, settings: Settings): Where {
   return { kind: "unknown", logos: [], text: "Where to watch: tap to check" };
 }
 
-const WHERE_COLOR: Readonly<Record<Where["kind"], string>> = {
-  stream: colors.ink,
-  likely: colors.ink,
-  shop: colors.ink,
-  coming: colors.star,
-  none: colors.muted,
-  unknown: colors.muted,
+const WHERE_COLOR: Readonly<Record<Where["kind"], keyof Colors>> = {
+  stream: "ink",
+  likely: "ink",
+  shop: "ink",
+  coming: "star",
+  none: "muted",
+  unknown: "muted",
 };
 
 /** The poster's colors glowing from the left of the row and fading to black on the right. */
 export function PosterTint({ uri }: { readonly uri: string }) {
+  const colors = useColors();
   if (!uri) return null;
   return (
     <View
@@ -94,7 +96,7 @@ export function PosterTint({ uri }: { readonly uri: string }) {
         style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.7 }}
       />
       <LinearGradient
-        colors={["rgba(2,5,13,0.1)", "rgba(2,5,13,0.75)", "rgba(2,5,13,1)"]}
+        colors={[`${colors.bg}1a`, `${colors.bg}bf`, colors.bg]}
         locations={[0, 0.5, 0.92]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
@@ -119,6 +121,7 @@ function TrashButton({
   readonly title: string;
   readonly onDelete: NonNullable<TitleRowProps["onDelete"]>;
 }) {
+  const colors = useColors();
   const ref = useRef<HostInstance>(null);
   return (
     <Pressable
@@ -142,16 +145,17 @@ function TrashButton({
 /** One fact with a small icon in front, e.g. a clock and "1h 28m". */
 function Fact({
   icon: Icon,
-  color = colors.muted,
+  color,
   children,
 }: {
   readonly icon: LucideIcon;
   readonly color?: string;
   readonly children: string;
 }) {
+  const colors = useColors();
   return (
     <View className="flex-row items-center gap-1">
-      <Icon size={12} color={color} strokeWidth={2.4} />
+      <Icon size={12} color={color ?? colors.muted} strokeWidth={2.4} />
       <Text numberOfLines={1} className="text-[12.5px] text-ink/85">
         {children}
       </Text>
@@ -164,6 +168,8 @@ function Fact({
  * rating); the genres or next episode; and where to watch, in plain words.
  */
 export function TitleRow({ item, settings, onOpen, onDelete }: TitleRowProps) {
+  const colors = useColors();
+  const corners = useCorners();
   const movie = item.type === "movie";
   const yr = year(item.date);
   const length = movie
@@ -221,11 +227,15 @@ export function TitleRow({ item, settings, onOpen, onDelete }: TitleRowProps) {
         </Text>
         <View className="mt-1.5 h-5 flex-row items-center gap-1.5">
           {where.logos.map((uri) => (
-            <Image key={uri} source={{ uri }} style={{ width: 18, height: 18, borderRadius: 5 }} />
+            <Image
+              key={uri}
+              source={{ uri }}
+              style={{ width: 18, height: 18, borderRadius: 5 * corners }}
+            />
           ))}
           <Text
             numberOfLines={1}
-            style={{ color: WHERE_COLOR[where.kind] }}
+            style={{ color: colors[WHERE_COLOR[where.kind]] }}
             className="flex-1 text-[12.5px] font-semibold"
           >
             {where.text}

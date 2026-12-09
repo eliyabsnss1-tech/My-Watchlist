@@ -1,5 +1,7 @@
 import { Image } from "expo-image";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { useCorners } from "../../theme";
+import { Text } from "./Text";
 
 const SIZES = {
   sm: { width: 44, height: 66, radius: 10, font: 18 },
@@ -17,7 +19,7 @@ export interface PosterProps {
 
 export function Poster({ uri, title, size = "md" }: PosterProps) {
   const s = SIZES[size];
-  const box = { width: s.width, height: s.height, borderRadius: s.radius };
+  const box = { width: s.width, height: s.height, borderRadius: s.radius * useCorners() };
   if (!uri) {
     return (
       <View style={box} className="items-center justify-center bg-surface-3">
