@@ -1,5 +1,6 @@
 import type { DrawerContentComponentProps } from "@react-navigation/drawer";
 import { House, Pin, PinOff, Settings, type LucideIcon } from "lucide-react-native";
+import { Image } from "expo-image";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -52,6 +53,16 @@ function Item({
   );
 }
 
+function Logo() {
+  return (
+    <Image
+      source={require("../../../assets/icon.png")}
+      accessibilityLabel="My Apps"
+      style={{ width: 44, height: 44, borderRadius: 12, marginLeft: 4 }}
+    />
+  );
+}
+
 type Route = "Home" | "AppSettings" | "Watchlist" | "ElementScope";
 
 export function DrawerContent({ state, navigation }: DrawerContentComponentProps) {
@@ -91,12 +102,17 @@ export function Menu({
       }}
     >
       {compact ? (
-        <View className="mb-4 h-12" />
+        <View className="mb-4 h-12 justify-center">
+          <Logo />
+        </View>
       ) : (
-        <View className="mb-4 flex-row items-center justify-between pl-3">
-          <AppText variant="title" numberOfLines={1}>
-            My apps
-          </AppText>
+        <View className="mb-4 h-12 flex-row items-center justify-between">
+          <View className="flex-1 flex-row items-center gap-3">
+            <Logo />
+            <AppText variant="title" numberOfLines={1}>
+              My apps
+            </AppText>
+          </View>
           <View className="flex-row gap-1">
             {onPin ? (
               <IconButton
