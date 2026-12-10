@@ -192,9 +192,13 @@ function WatchInIsrael({ item }: { readonly item: CatalogItem }) {
           >
             <View
               style={{ backgroundColor: l.color }}
-              className="size-7 items-center justify-center rounded-full"
+              className="size-7 items-center justify-center overflow-hidden rounded-full"
             >
               <Text className="text-[10.5px] font-extrabold text-white">{l.badge}</Text>
+              <Image
+                source={{ uri: l.icon }}
+                style={{ position: "absolute", top: 0, left: 0, width: 28, height: 28 }}
+              />
             </View>
             <Text className="text-[14px] font-semibold text-ink">{l.name}</Text>
           </Pressable>
@@ -483,8 +487,6 @@ export function DetailsSheet() {
           <ExternalLink size={14} color={colors.accent} strokeWidth={2.4} />
         </Pressable>
       </Section>
-
-      {settings.region === "IL" && !it.il ? <WatchInIsrael item={it} /> : null}
 
       {it.overview ? (
         <Section title="Story">

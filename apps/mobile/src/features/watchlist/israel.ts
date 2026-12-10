@@ -40,6 +40,8 @@ export interface IsraeliLink {
   /** Shown in the logo square. */
   readonly badge: string;
   readonly color: string;
+  /** The service's own site icon; the badge shows until (or unless) it loads. */
+  readonly icon: string;
   readonly url: string;
 }
 
@@ -53,6 +55,7 @@ const SERVICES = [
   { name: "HOT", badge: "HOT", color: "#e5007d", site: "hot.net.il" },
 ] as const;
 
+const siteIcon = (site: string) => `https://www.google.com/s2/favicons?domain=${site}&sz=64`;
 const google = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 
 /** Where to look for a title in Israel, plus a search across everything. */
@@ -66,12 +69,14 @@ export const israeliLinks = (
         name: s.name,
         badge: s.badge,
         color: s.color,
+        icon: siteIcon(s.site),
         url: google(`${q} site:${s.site}`),
       })),
       {
         name: "Netflix",
         badge: "N",
         color: "#d81f26",
+        icon: siteIcon("netflix.com"),
         url: `https://www.netflix.com/search?q=${encodeURIComponent(item.title)}`,
       },
     ],
