@@ -126,6 +126,28 @@ describe("watchlist list", () => {
     );
   });
 
+  it("clumps titles into franchises, Israeli and their most telling genre", () => {
+    const groups = List.groupCategories([
+      title("Iron Man"),
+      title("Some Film", { studios: ["Marvel Studios"] }),
+      title("Scary Funny", { genres: ["Comedy", "Horror"] }),
+      title("It", { genres: ["Horror"] }),
+      title("Shtisel", { il: true, genres: ["Drama"] }),
+      title("Unknown"),
+      title("Laughs", { genres: ["Comedy"] }),
+    ]);
+    assert.deepStrictEqual(
+      groups.map((g) => [g.name, g.items.map((x) => x.key)]),
+      [
+        ["Horror", ["Scary Funny", "It"]],
+        ["Marvel", ["Iron Man", "Some Film"]],
+        ["Comedy", ["Laughs"]],
+        ["Israeli", ["Shtisel"]],
+        ["Other", ["Unknown"]],
+      ],
+    );
+  });
+
   it("suggests titles recommended for several saved titles first, never ones already saved", () => {
     const c = (key: string) => title(key, { src: "tmdb" });
     const ranked = List.rankSuggestions(

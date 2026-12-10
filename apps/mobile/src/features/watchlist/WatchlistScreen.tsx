@@ -225,6 +225,44 @@ export function WatchlistScreen() {
   };
 
   // To watch: swipe a row right = it's watched. Watched: swipe a row left = back to To watch.
+  const seriesOrRow = (g: ReadonlyArray<SavedTitle>) => {
+    if (g.length === 1) return row(g[0]!);
+    const name = List.seriesName(g);
+    return (
+      <SeriesRow
+        key={`series:${name}`}
+        name={name}
+        items={g}
+        open={openSeries.has(`series:${name}`)}
+        onToggle={() => {
+          if (tapIsReal()) toggleSeries(`series:${name}`);
+        }}
+      >
+        {g.map(row)}
+      </SeriesRow>
+    );
+  };
+  const groups = (
+    seg: Segment,
+  ): Array<{
+    id: string;
+    kind: "series" | "category";
+    name: string;
+    items: ReadonlyArray<SavedTitle>;
+  }> =>
+    settings.sort === "category"
+      ? List.groupCategories(shown(seg)).map((c) => ({
+          id: `category:${c.name}`,
+          kind: "category",
+          items: c.items,
+          name: c.name,
+        }))
+      : List.groupSeries(shown(seg)).map((g) => ({
+          id: g.length > 1 ? `series:${List.seriesName(g)}` : g[0]!.key,
+          kind: "series",
+          items: g,
+          name: "",
+        }));
   const row = (item: SavedTitle) => (
     <SwipeRow
       key={item.key}
@@ -332,10 +370,8 @@ export function WatchlistScreen() {
                       onScrollEndDrag={scrollStopped}
                       onMomentumScrollBegin={scrollStarted}
                       onMomentumScrollEnd={scrollStopped}
-                      data={List.groupSeries(shown(seg))}
-                      keyExtractor={(g) =>
-                        g.length > 1 ? `series:${List.seriesName(g)}` : g[0]!.key
-                      }
+                      data={groups(seg)}
+                      keyExtractor={(g) => g.id}
                       estimatedItemSize={106}
                       contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 110 }}
                       ListHeaderComponent={
@@ -379,22 +415,23 @@ export function WatchlistScreen() {
                           />
                         )
                       }
-                      renderItem={({ item: g }) => {
-                        if (g.length === 1) return row(g[0]!);
-                        const name = List.seriesName(g);
-                        return (
+                      renderItem={({ item: g }) =>
+                        g.kind === "category" ? (
                           <SeriesRow
-                            name={name}
-                            items={g}
-                            open={openSeries.has(name)}
+                            name={g.name}
+                            items={g.items}
+                            kind="category"
+                            open={openSeries.has(g.id)}
                             onToggle={() => {
-                              if (tapIsReal()) toggleSeries(name);
+                              if (tapIsReal()) toggleSeries(g.id);
                             }}
                           >
-                            {g.map(row)}
+                            {List.groupSeries(g.items).map(seriesOrRow)}
                           </SeriesRow>
-                        );
-                      }}
+                        ) : (
+                          seriesOrRow(g.items)
+                        )
+                      }
                     />
                   </View>
                 ))

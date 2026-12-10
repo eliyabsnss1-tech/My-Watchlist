@@ -30,6 +30,7 @@ export const SORTS: Readonly<Record<SortOrder, (a: SavedTitle, b: SavedTitle) =>
   titleDesc: (a, b) => b.title.localeCompare(a.title),
   movies: (a, b) => Number(a.type !== "movie") - Number(b.type !== "movie") || b.added - a.added,
   shows: (a, b) => Number(a.type !== "tv") - Number(b.type !== "tv") || b.added - a.added,
+  category: (a, b) => b.added - a.added,
 };
 
 export const visible = (list: List, seg: "todo" | "done", sort: SortOrder): Array<SavedTitle> =>
@@ -188,4 +189,96 @@ export const rankSuggestions = (
     .sort((a, b) => b.score - a.score)
     .slice(0, max)
     .map((x) => x.item);
+};
+
+const FRANCHISES: ReadonlyArray<{
+  readonly name: string;
+  readonly studio?: RegExp;
+  readonly title?: RegExp;
+}> = [
+  {
+    name: "Marvel",
+    studio: /^marvel/i,
+    title:
+      /avengers|iron man|captain america|\bthor\b|spider-man|black panther|guardians of the galaxy|ant-man|doctor strange|deadpool|x-men|wolverine|hulk|black widow|eternals|shang-chi|wandavision|\bloki\b|hawkeye|daredevil|fantastic four|venom|moon knight|captain marvel|the marvels|agatha all along|thunderbolts/i,
+  },
+  {
+    name: "DC",
+    studio: /^dc (comics|entertainment|films|studios)/i,
+    title:
+      /batman|superman|wonder woman|aquaman|\bjoker\b|justice league|the flash|shazam|suicide squad|peacemaker|the penguin|black adam|blue beetle|man of steel/i,
+  },
+  {
+    name: "Star Wars",
+    title: /star wars|mandalorian|\bandor\b|obi-wan|boba fett|ahsoka|rogue one|skeleton crew/i,
+  },
+  { name: "Harry Potter", title: /harry potter|fantastic beasts/i },
+  { name: "Pixar", studio: /^pixar/i },
+];
+
+const GENRE_ALIASES: Readonly<Record<string, string>> = {
+  "Science Fiction": "Sci-Fi",
+  "Science-Fiction": "Sci-Fi",
+  "Sci-Fi & Fantasy": "Sci-Fi",
+  "Action & Adventure": "Action",
+  "War & Politics": "War",
+  Suspense: "Thriller",
+  Anime: "Animation",
+  Children: "Kids & Family",
+  Kids: "Kids & Family",
+  Family: "Kids & Family",
+};
+
+// A title with several genres goes to the most telling one: a horror comedy is horror.
+const GENRE_ORDER = [
+  "Animation",
+  "Horror",
+  "Documentary",
+  "Sci-Fi",
+  "Fantasy",
+  "Comedy",
+  "Romance",
+  "Thriller",
+  "Crime",
+  "Mystery",
+  "Action",
+  "Adventure",
+  "War",
+  "Western",
+  "Kids & Family",
+  "Music",
+  "History",
+  "Drama",
+];
+
+/** The one category a title goes in: a franchise (Marvel, DC…), Israeli, or its main genre. */
+export const category = (item: SavedTitle): string => {
+  const names = [item.title, item.coll?.name ?? ""];
+  const franchise = FRANCHISES.find(
+    (f) => item.studios?.some((s) => f.studio?.test(s)) || names.some((n) => n && f.title?.test(n)),
+  );
+  if (franchise) return franchise.name;
+  if (item.il) return "Israeli";
+  const genres = item.genres.map((g) => GENRE_ALIASES[g] ?? g);
+  const rank = (g: string) => (GENRE_ORDER.includes(g) ? GENRE_ORDER.indexOf(g) : 99);
+  return [...genres].sort((a, b) => rank(a) - rank(b))[0] ?? "Other";
+};
+
+/** Titles clumped by category, biggest first; "Other" always last. */
+export const groupCategories = (
+  items: ReadonlyArray<SavedTitle>,
+): Array<{ readonly name: string; readonly items: ReadonlyArray<SavedTitle> }> => {
+  const groups = new Map<string, Array<SavedTitle>>();
+  for (const item of items) {
+    const c = category(item);
+    groups.set(c, [...(groups.get(c) ?? []), item]);
+  }
+  return [...groups]
+    .map(([name, xs]) => ({ name, items: xs }))
+    .sort(
+      (a, b) =>
+        Number(a.name === "Other") - Number(b.name === "Other") ||
+        b.items.length - a.items.length ||
+        a.name.localeCompare(b.name),
+    );
 };

@@ -1,4 +1,4 @@
-import { ChevronDown, Layers } from "lucide-react-native";
+import { ChevronDown, Layers, Shapes } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -14,6 +14,8 @@ import { Text } from "../../components/ui/Text";
 export interface SeriesRowProps {
   readonly name: string;
   readonly items: ReadonlyArray<SavedTitle>;
+  /** A series of movies (a trilogy), or a category of titles (Marvel, Horror). */
+  readonly kind?: "series" | "category";
   readonly open: boolean;
   readonly onToggle: () => void;
   /** The series' own rows, shown under it while open. */
@@ -22,15 +24,24 @@ export interface SeriesRowProps {
 
 const FAN = 9;
 
-/** One row for several movies of the same series; tap to show or hide them. */
-export function SeriesRow({ name, items, open, onToggle, children }: SeriesRowProps) {
+/** One row for several titles of the same series or category; tap to show or hide them. */
+export function SeriesRow({
+  name,
+  items,
+  kind = "series",
+  open,
+  onToggle,
+  children,
+}: SeriesRowProps) {
   const colors = useColors();
-  const years = [...new Set(items.map((x) => year(x.date)).filter(Boolean))];
-  const minutes = items.reduce((s, x) => s + x.runtime, 0);
+  const years = [...new Set(items.map((x) => year(x.date)).filter(Boolean))].sort();
+  const count = (n: number, one: string) => (n ? `${n} ${one}${n === 1 ? "" : "s"}` : "");
+  const movies = items.filter((x) => x.type === "movie");
   const line1 = [
-    `${items.length} movies`,
+    count(movies.length, "movie"),
+    count(items.length - movies.length, "show"),
     years.length > 1 ? `${years[0]}–${years.at(-1)}` : years[0],
-    fmtRuntime(minutes),
+    kind === "series" ? fmtRuntime(movies.reduce((s, x) => s + x.runtime, 0)) : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -52,7 +63,7 @@ export function SeriesRow({ name, items, open, onToggle, children }: SeriesRowPr
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${name} series, ${line1}`}
+        accessibilityLabel={`${name} ${kind}, ${line1}`}
         onPress={onToggle}
         className="mx-3 h-[98px] flex-row items-center gap-3 overflow-hidden rounded-3xl border border-primary/40 bg-surface-2 pl-2.5 pr-2.5 active:opacity-90"
       >
@@ -76,9 +87,13 @@ export function SeriesRow({ name, items, open, onToggle, children }: SeriesRowPr
         <View className="flex-1 justify-center">
           <View className="mb-0.5 flex-row items-center gap-1.5">
             <View className="flex-row items-center gap-1 rounded-full bg-primary px-2 py-0.5">
-              <Layers size={11} color={colors.onPrimary} strokeWidth={2.6} />
+              {kind === "series" ? (
+                <Layers size={11} color={colors.onPrimary} strokeWidth={2.6} />
+              ) : (
+                <Shapes size={11} color={colors.onPrimary} strokeWidth={2.6} />
+              )}
               <Text className="text-[10.5px] font-bold tracking-wide text-on-primary">
-                SERIES · {items.length}
+                {kind === "series" ? "SERIES" : "CATEGORY"} · {items.length}
               </Text>
             </View>
           </View>

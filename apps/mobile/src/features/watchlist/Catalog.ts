@@ -90,6 +90,7 @@ const TmdbDetails = Schema.Struct({
   status: opt(Schema.String),
   ...TmdbOrigin,
   production_countries: opt(Schema.Array(Schema.Struct({ iso_3166_1: Schema.String }))),
+  production_companies: opt(Schema.Array(Schema.Struct({ name: Schema.String }))),
   runtime: opt(Schema.Number),
   episode_run_time: opt(Schema.Array(Schema.Number)),
   number_of_seasons: opt(Schema.Number),
@@ -301,6 +302,7 @@ const fromTmdbDetails = (
     refreshed: now,
     il: tmdbIsraeli(d),
     orig: tmdbHebrewTitle(d),
+    studios: (d.production_companies ?? []).map((c) => c.name),
   };
   if (type === "movie") {
     const c = d.belongs_to_collection;
@@ -612,6 +614,7 @@ const make = Effect.gen(function* () {
       genres: own.genres?.length ? own.genres : (t.genres ?? item.genres),
       il: !!own.il || !!t.il,
       orig: t.orig ?? "",
+      studios: t.studios ?? [],
       refreshed: now,
     };
   });

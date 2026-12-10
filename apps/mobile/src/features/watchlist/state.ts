@@ -172,7 +172,8 @@ export const refreshStaleAtom = runtime.atom((get) =>
                 !x.prov ||
                 x.prov.region !== settings.region ||
                 x.prov.likely === undefined ||
-                x.il === undefined))
+                x.il === undefined ||
+                x.studios === undefined))
           );
         }
         return (
@@ -183,6 +184,7 @@ export const refreshStaleAtom = runtime.atom((get) =>
             now - x.refreshed > WEEK ||
             x.prov.likely === undefined ||
             x.il === undefined ||
+            x.studios === undefined ||
             (x.type === "movie" && x.coll === undefined))
         );
       })

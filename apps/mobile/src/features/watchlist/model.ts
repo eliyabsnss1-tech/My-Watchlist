@@ -58,6 +58,8 @@ export const CatalogItem = Schema.Struct({
   il: Schema.optional(Schema.Boolean),
   /** Original Hebrew title, for Israeli titles. */
   orig: Schema.optional(Schema.String),
+  /** Production companies from TMDB, e.g. "Marvel Studios". */
+  studios: Schema.optional(Schema.Array(Schema.String)),
 });
 export type CatalogItem = typeof CatalogItem.Type;
 
@@ -90,6 +92,7 @@ export const SortOrder = Schema.Literals([
   "titleDesc",
   "movies",
   "shows",
+  "category",
 ]);
 export type SortOrder = typeof SortOrder.Type;
 
@@ -135,4 +138,5 @@ export const SORT_LABELS: Readonly<Record<SortOrder, string>> = {
   titleDesc: "Z–A",
   movies: "Movies first",
   shows: "Shows first",
+  category: "Categories (Marvel, Horror…)",
 };
