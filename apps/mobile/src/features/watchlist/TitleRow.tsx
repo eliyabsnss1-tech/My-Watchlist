@@ -14,13 +14,16 @@ import { Text } from "../../components/ui/Text";
 
 export const TMDB_IMG = "https://image.tmdb.org/t/p/";
 
+/** `big`: sharp enough for the PC's poster grid and a title's page on a high-resolution screen. */
 export const posterUri = (
-  item: { readonly src: string; readonly poster: string },
+  item: { readonly src: string; readonly poster: string; readonly posterBig?: string | undefined },
   big = false,
 ): string => {
   if (!item.poster) return "";
-  if (item.src === "tmdb") return `${TMDB_IMG}${big ? "w342" : "w185"}${item.poster}`;
-  return item.poster;
+  if (item.src === "tmdb") return `${TMDB_IMG}${big ? "w500" : "w185"}${item.poster}`;
+  if (!big) return item.poster;
+  if (item.src === "itunes") return item.poster.replace(/d+xd+bb/, "600x900bb");
+  return item.posterBig || item.poster;
 };
 
 const logosOf = (entries: ReadonlyArray<readonly [string, string]>) =>
