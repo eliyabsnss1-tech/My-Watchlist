@@ -27,3 +27,9 @@
   --radius-4xl: 32px;
   --radius-full: 9999px;
 }
+
+/* PC: a thin scrollbar in the theme's colors instead of the browser's bright default. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-surface-3) transparent;
+}

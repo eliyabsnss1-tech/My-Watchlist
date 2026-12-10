@@ -1,5 +1,5 @@
 import type { DrawerContentComponentProps } from "@react-navigation/drawer";
-import { House, Settings, type LucideIcon } from "lucide-react-native";
+import { House, Pin, PinOff, Settings, type LucideIcon } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -31,7 +31,9 @@ function Item({
       accessibilityLabel={label}
       onPress={onPress}
       className={cn(
-        "h-14 flex-row items-center gap-3.5 rounded-2xl px-3 active:opacity-80",
+        compact
+          ? "size-[52px] items-center justify-center rounded-full active:opacity-80"
+          : "h-14 flex-row items-center gap-3.5 rounded-2xl px-3 active:opacity-80",
         active && "bg-surface-3",
       )}
     >
@@ -69,10 +71,15 @@ export function Menu({
   current,
   go,
   compact = false,
+  pinned,
+  onPin,
 }: {
   readonly current: string | undefined;
   readonly go: (route: Route) => void;
   readonly compact?: boolean;
+  /** The PC rail only: keep it open. */
+  readonly pinned?: boolean;
+  readonly onPin?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -90,7 +97,16 @@ export function Menu({
           <AppText variant="title" numberOfLines={1}>
             My apps
           </AppText>
-          <IconButton icon={Settings} label="Settings" onPress={() => go("AppSettings")} />
+          <View className="flex-row gap-1">
+            {onPin ? (
+              <IconButton
+                icon={pinned ? PinOff : Pin}
+                label={pinned ? "Unpin the side bar" : "Pin the side bar open"}
+                onPress={onPin}
+              />
+            ) : null}
+            <IconButton icon={Settings} label="Settings" onPress={() => go("AppSettings")} />
+          </View>
         </View>
       )}
       <Item
