@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react-native";
 import { useRef, useState, type RefObject } from "react";
-import { Pressable, View, type HostInstance } from "react-native";
+import { Pressable, ScrollView, View, type HostInstance } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -31,11 +31,13 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
+import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { FlyingBadge, type Flight } from "../../components/ui/FlyingBadge";
 import { IconButton } from "../../components/ui/IconButton";
 import { Screen } from "../../components/ui/Screen";
 import { Segmented } from "../../components/ui/Segmented";
+import { SortableList } from "../../components/ui/SortableList";
 import { TextField } from "../../components/ui/TextField";
 import {
   markSwipe,
@@ -47,7 +49,8 @@ import type { WatchlistParamList } from "../../navigation-types";
 import { useColors, motion } from "../../theme";
 import * as List from "./list";
 import type { SavedTitle } from "./model";
-import { SeriesRow } from "./SeriesRow";
+import { ROW_HEIGHT, SeriesRow } from "./SeriesRow";
+import { haptic } from "../../lib/haptics";
 import { listAtom, refreshStaleAtom, segmentAtom, settingsAtom } from "./state";
 import { posterUri, TitleRow } from "./TitleRow";
 import { useWatchlistActions } from "./useWatchlistActions";
@@ -118,7 +121,7 @@ export function WatchlistScreen() {
   const UNWATCH: SwipeAction = { label: "To watch", icon: RotateCcw, color: colors.accent };
   const navigation = useNavigation<NativeStackNavigationProp<WatchlistParamList>>();
   const list = useAtomValue(listAtom);
-  const settings = useAtomValue(settingsAtom);
+  const [settings, setSettings] = useAtom(settingsAtom);
   const [segment, setSegment] = useAtom(segmentAtom);
   const actions = useWatchlistActions();
   const insets = useSafeAreaInsets();
@@ -126,6 +129,17 @@ export function WatchlistScreen() {
 
   const todo = list.filter((x) => !x.watched).length;
   const [query, setQuery] = useState("");
+  // Reordering categories: long-press one, drag the ☰ handles, tap Done.
+  const [sorting, setSorting] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const startSorting = () => {
+    setSorting(true);
+    haptic("medium");
+  };
+  const saveOrder = (moved: ReadonlyArray<string>) => {
+    setDragging(false);
+    setSettings({ ...settings, catOrder: List.reorderCategories(settings.catOrder, moved) });
+  };
   const shown = (seg: Segment) =>
     List.visible(list, seg, settings.sort).filter((x) => List.matches(x, query));
   const [openSeries, setOpenSeries] = useState<ReadonlySet<string>>(new Set());
@@ -263,6 +277,36 @@ export function WatchlistScreen() {
           items: g,
           name: "",
         }));
+  const sortPage = (seg: Segment) => {
+    const cats = List.groupCategories(shown(seg), settings.catOrder);
+    const items = new Map(cats.map((c) => [c.name, c.items]));
+    const section = (kind: "company" | "genre") => (
+      <SortableList
+        keys={cats.map((c) => c.name).filter((n) => List.isCompany(n) === (kind === "company"))}
+        rowHeight={ROW_HEIGHT[kind]}
+        onDragStart={() => setDragging(true)}
+        onReorder={saveOrder}
+        renderRow={(name, handle) => (
+          <SeriesRow
+            name={name}
+            items={items.get(name) ?? []}
+            kind={kind}
+            open={false}
+            onToggle={() => {}}
+            trailing={handle}
+          >
+            {null}
+          </SeriesRow>
+        )}
+      />
+    );
+    return (
+      <>
+        {section("company")}
+        {section("genre")}
+      </>
+    );
+  };
   const row = (item: SavedTitle) => (
     <SwipeRow
       key={item.key}
@@ -334,7 +378,14 @@ export function WatchlistScreen() {
           />
         </View>
       ) : null}
-      {list.length ? (
+      {sorting ? (
+        <View className="mx-4 mb-2 h-12 flex-row items-center gap-3">
+          <Text className="flex-1 text-[14px] leading-5 text-muted">
+            Hold the lines and drag a category up or down.
+          </Text>
+          <Button tone="primary" label="Done" onPress={() => setSorting(false)} />
+        </View>
+      ) : list.length ? (
         <View className="mx-4 mb-2 flex-row items-center gap-2">
           <TextField
             className="flex-1"
@@ -365,75 +416,90 @@ export function WatchlistScreen() {
             {pagerWidth
               ? PAGES.map((seg) => (
                   <View key={seg} style={{ width: pagerWidth }}>
-                    <LegendList
-                      onScrollBeginDrag={scrollStarted}
-                      onScrollEndDrag={scrollStopped}
-                      onMomentumScrollBegin={scrollStarted}
-                      onMomentumScrollEnd={scrollStopped}
-                      data={groups(seg)}
-                      keyExtractor={(g) => g.id}
-                      estimatedItemSize={106}
-                      contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 110 }}
-                      ListHeaderComponent={
-                        !settings.tmdbKey ? (
-                          <Pressable
-                            onPress={() => navigation.navigate("Settings")}
-                            className="mx-3 mb-2 flex-row items-center gap-3 rounded-3xl bg-surface-2 px-4 py-3 active:opacity-80"
-                          >
-                            <KeyRound size={20} color={colors.accent} />
-                            <Text className="flex-1 text-[14px] leading-5 text-ink">
-                              Add a free TMDB key to see where each title streams in your country.
-                            </Text>
-                            <ChevronRight size={18} color={colors.muted} />
-                          </Pressable>
-                        ) : null
-                      }
-                      ListEmptyComponent={
-                        query.trim() && list.length ? (
-                          <NoMatch
-                            query={query}
-                            elsewhere={shown(seg === "todo" ? "done" : "todo").length}
-                            tab={seg === "todo" ? "Watched" : "To watch"}
-                          />
-                        ) : !list.length ? (
-                          <EmptyState
-                            icon={Bookmark}
-                            title="Your watchlist is empty"
-                            body="Tap the + button to add a movie or show."
-                          />
-                        ) : seg === "todo" ? (
-                          <EmptyState
-                            icon={Tv}
-                            title="Everything is watched"
-                            body="Nice. Add something new with the + button."
-                          />
-                        ) : (
-                          <EmptyState
-                            icon={Tv}
-                            title="Nothing watched yet"
-                            body="Swipe a title right in To watch to mark it watched."
-                          />
-                        )
-                      }
-                      renderItem={({ item: g }) =>
-                        g.kind === "category" ? (
-                          <SeriesRow
-                            name={g.name}
-                            items={g.items}
-                            kind="category"
-                            open={openSeries.has(g.id)}
-                            onLongPress={() => navigation.navigate("Categories")}
-                            onToggle={() => {
-                              if (tapIsReal()) toggleSeries(g.id);
-                            }}
-                          >
-                            {List.groupSeries(g.items).map(seriesOrRow)}
-                          </SeriesRow>
-                        ) : (
-                          seriesOrRow(g.items)
-                        )
-                      }
-                    />
+                    {sorting ? (
+                      <ScrollView
+                        scrollEnabled={!dragging}
+                        contentContainerStyle={{
+                          paddingTop: 4,
+                          paddingBottom: insets.bottom + 110,
+                        }}
+                      >
+                        {sortPage(seg)}
+                      </ScrollView>
+                    ) : (
+                      <LegendList
+                        onScrollBeginDrag={scrollStarted}
+                        onScrollEndDrag={scrollStopped}
+                        onMomentumScrollBegin={scrollStarted}
+                        onMomentumScrollEnd={scrollStopped}
+                        data={groups(seg)}
+                        keyExtractor={(g) => g.id}
+                        estimatedItemSize={106}
+                        contentContainerStyle={{
+                          paddingTop: 4,
+                          paddingBottom: insets.bottom + 110,
+                        }}
+                        ListHeaderComponent={
+                          !settings.tmdbKey ? (
+                            <Pressable
+                              onPress={() => navigation.navigate("Settings")}
+                              className="mx-3 mb-2 flex-row items-center gap-3 rounded-3xl bg-surface-2 px-4 py-3 active:opacity-80"
+                            >
+                              <KeyRound size={20} color={colors.accent} />
+                              <Text className="flex-1 text-[14px] leading-5 text-ink">
+                                Add a free TMDB key to see where each title streams in your country.
+                              </Text>
+                              <ChevronRight size={18} color={colors.muted} />
+                            </Pressable>
+                          ) : null
+                        }
+                        ListEmptyComponent={
+                          query.trim() && list.length ? (
+                            <NoMatch
+                              query={query}
+                              elsewhere={shown(seg === "todo" ? "done" : "todo").length}
+                              tab={seg === "todo" ? "Watched" : "To watch"}
+                            />
+                          ) : !list.length ? (
+                            <EmptyState
+                              icon={Bookmark}
+                              title="Your watchlist is empty"
+                              body="Tap the + button to add a movie or show."
+                            />
+                          ) : seg === "todo" ? (
+                            <EmptyState
+                              icon={Tv}
+                              title="Everything is watched"
+                              body="Nice. Add something new with the + button."
+                            />
+                          ) : (
+                            <EmptyState
+                              icon={Tv}
+                              title="Nothing watched yet"
+                              body="Swipe a title right in To watch to mark it watched."
+                            />
+                          )
+                        }
+                        renderItem={({ item: g }) =>
+                          g.kind === "category" ? (
+                            <SeriesRow
+                              name={g.name}
+                              items={g.items}
+                              kind={List.isCompany(g.name) ? "company" : "genre"}
+                              open={openSeries.has(g.id)}
+                              onLongPress={startSorting}
+                              onToggle={() => {
+                                if (tapIsReal()) toggleSeries(g.id);
+                              }}
+                            >
+                              {List.groupSeries(g.items).map(seriesOrRow)}
+                            </SeriesRow>
+                          ) : (
+                            seriesOrRow(g.items)
+                          )
+                        }
+                      />
+                    )}
                   </View>
                 ))
               : null}

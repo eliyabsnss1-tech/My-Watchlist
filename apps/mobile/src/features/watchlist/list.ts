@@ -267,7 +267,20 @@ export const category = (item: SavedTitle): string => {
 const rank = (order: ReadonlyArray<string>, name: string) =>
   order.includes(name) ? order.indexOf(name) : order.length;
 
-/** Titles clumped by category: in the order you set, then biggest first, "Other" last. */
+/** Marvel, DC and the like: shown with their logo, above the genres. */
+export const isCompany = (name: string): boolean => FRANCHISES.some((f) => f.name === name);
+
+/** Puts `moved` (one section, newly ordered) into `order`, keeping everyone else in place. */
+export const reorderCategories = (
+  order: ReadonlyArray<string>,
+  moved: ReadonlyArray<string>,
+): Array<string> => {
+  const full = [...order, ...moved.filter((n) => !order.includes(n))];
+  const queue = [...moved];
+  return full.map((n) => (moved.includes(n) ? queue.shift()! : n));
+};
+
+/** Titles clumped by category: companies above genres, each in the order you set, then biggest. */
 export const groupCategories = (
   items: ReadonlyArray<SavedTitle>,
   order: ReadonlyArray<string> = [],
@@ -281,6 +294,7 @@ export const groupCategories = (
     .map(([name, xs]) => ({ name, items: xs }))
     .sort(
       (a, b) =>
+        Number(isCompany(b.name)) - Number(isCompany(a.name)) ||
         rank(order, a.name) - rank(order, b.name) ||
         Number(a.name === "Other") - Number(b.name === "Other") ||
         b.items.length - a.items.length ||

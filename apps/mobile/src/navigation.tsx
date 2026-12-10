@@ -16,7 +16,6 @@ import { ElementSheet } from "./features/elementscope/ElementSheet";
 import { AppSettingsScreen } from "./features/home/AppSettingsScreen";
 import { DrawerContent } from "./features/home/DrawerContent";
 import { HomeScreen } from "./features/home/HomeScreen";
-import { CategoriesScreen } from "./features/watchlist/CategoriesScreen";
 import { DeletedSheet } from "./features/watchlist/DeletedSheet";
 import { DetailsSheet } from "./features/watchlist/DetailsSheet";
 import { SearchSheet } from "./features/watchlist/SearchSheet";
@@ -51,7 +50,6 @@ const WatchlistStack = createNativeStackNavigator({
   screens: {
     WatchlistHome: { screen: WatchlistScreen, linking: "" },
     Settings: SettingsScreen,
-    Categories: CategoriesScreen,
     // myapps://watchlist/add and myapps://watchlist/title/<key> are opened by the widget and notifications.
     Search: { screen: SearchSheet, options: dragSheet, linking: "add" },
     Details: { screen: DetailsSheet, options: dragSheet, linking: "title/:key" },

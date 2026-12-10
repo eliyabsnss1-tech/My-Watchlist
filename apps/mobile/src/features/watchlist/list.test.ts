@@ -139,8 +139,8 @@ describe("watchlist list", () => {
     assert.deepStrictEqual(
       groups.map((g) => [g.name, g.items.map((x) => x.key)]),
       [
-        ["Horror", ["Scary Funny", "It"]],
         ["Marvel", ["Iron Man", "Some Film"]],
+        ["Horror", ["Scary Funny", "It"]],
         ["Comedy", ["Laughs"]],
         ["Israeli", ["Shtisel"]],
         ["Other", ["Unknown"]],
@@ -148,14 +148,18 @@ describe("watchlist list", () => {
     );
   });
 
-  it("shows categories in the order you dragged them to, new ones after", () => {
+  it("shows companies first, then categories in the order you dragged them to", () => {
     const groups = List.groupCategories(
       [title("It", { genres: ["Horror"] }), title("A", { genres: ["Comedy"] }), title("Iron Man")],
       ["Comedy", "Horror"],
     );
     assert.deepStrictEqual(
       groups.map((g) => g.name),
-      ["Comedy", "Horror", "Marvel"],
+      ["Marvel", "Comedy", "Horror"],
+    );
+    assert.deepStrictEqual(
+      List.reorderCategories(["DC", "Horror", "Marvel", "Comedy"], ["Comedy", "Horror", "Drama"]),
+      ["DC", "Comedy", "Marvel", "Horror", "Drama"],
     );
   });
 
