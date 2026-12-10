@@ -55,11 +55,14 @@ function Item({
 
 function Logo() {
   return (
-    <Image
-      source={require("../../../assets/icon.png")}
-      accessibilityLabel="My Apps"
-      style={{ width: 44, height: 44, borderRadius: 12, marginLeft: 4 }}
-    />
+    <View style={{ width: 44, height: 44, marginLeft: 4 }} className="items-center justify-center">
+      {/* The adaptive-icon foreground: the mark on a clear background, with wide padding around it. */}
+      <Image
+        source={require("../../../assets/android-icon-foreground.png")}
+        accessibilityLabel="My Apps"
+        style={{ width: 84, height: 84 }}
+      />
+    </View>
   );
 }
 
@@ -133,9 +136,16 @@ export function Menu({
         compact={compact}
         onPress={() => go("Home")}
       />
-      <AppText variant="overline" className="mb-2 mt-5 px-3">
-        {compact ? " " : "Apps"}
-      </AppText>
+      {/* Same height either way, so the icons don't move when the PC rail opens. */}
+      <View className="mb-1 mt-2 h-10 justify-center">
+        {compact ? (
+          <View className="mx-2.5 h-px bg-surface-3" />
+        ) : (
+          <AppText variant="overline" className="px-3">
+            Apps
+          </AppText>
+        )}
+      </View>
       <View className="gap-1">
         {SECTIONS.map((s) => (
           <Item
