@@ -264,9 +264,13 @@ export const category = (item: SavedTitle): string => {
   return [...genres].sort((a, b) => rank(a) - rank(b))[0] ?? "Other";
 };
 
-/** Titles clumped by category, biggest first; "Other" always last. */
+const rank = (order: ReadonlyArray<string>, name: string) =>
+  order.includes(name) ? order.indexOf(name) : order.length;
+
+/** Titles clumped by category: in the order you set, then biggest first, "Other" last. */
 export const groupCategories = (
   items: ReadonlyArray<SavedTitle>,
+  order: ReadonlyArray<string> = [],
 ): Array<{ readonly name: string; readonly items: ReadonlyArray<SavedTitle> }> => {
   const groups = new Map<string, Array<SavedTitle>>();
   for (const item of items) {
@@ -277,6 +281,7 @@ export const groupCategories = (
     .map(([name, xs]) => ({ name, items: xs }))
     .sort(
       (a, b) =>
+        rank(order, a.name) - rank(order, b.name) ||
         Number(a.name === "Other") - Number(b.name === "Other") ||
         b.items.length - a.items.length ||
         a.name.localeCompare(b.name),

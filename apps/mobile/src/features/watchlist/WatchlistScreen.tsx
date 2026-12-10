@@ -251,7 +251,7 @@ export function WatchlistScreen() {
     items: ReadonlyArray<SavedTitle>;
   }> =>
     settings.sort === "category"
-      ? List.groupCategories(shown(seg)).map((c) => ({
+      ? List.groupCategories(shown(seg), settings.catOrder).map((c) => ({
           id: `category:${c.name}`,
           kind: "category",
           items: c.items,
@@ -422,6 +422,7 @@ export function WatchlistScreen() {
                             items={g.items}
                             kind="category"
                             open={openSeries.has(g.id)}
+                            onLongPress={() => navigation.navigate("Categories")}
                             onToggle={() => {
                               if (tapIsReal()) toggleSeries(g.id);
                             }}

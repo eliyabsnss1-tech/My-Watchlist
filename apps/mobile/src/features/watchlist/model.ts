@@ -101,6 +101,8 @@ export const Settings = Schema.Struct({
   region: orDefault(Schema.String, "IL"),
   lang: orDefault(Schema.Literals(["en-US", "he-IL"]), "en-US"),
   sort: orDefault(SortOrder, "added"),
+  /** Category names in the order you dragged them to; new categories go after. */
+  catOrder: orDefault(Schema.Array(Schema.String), []),
 });
 export type Settings = typeof Settings.Type;
 

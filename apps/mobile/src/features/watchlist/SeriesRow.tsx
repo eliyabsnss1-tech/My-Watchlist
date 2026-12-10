@@ -18,6 +18,7 @@ export interface SeriesRowProps {
   readonly kind?: "series" | "category";
   readonly open: boolean;
   readonly onToggle: () => void;
+  readonly onLongPress?: () => void;
   /** The series' own rows, shown under it while open. */
   readonly children: ReactNode;
 }
@@ -31,6 +32,7 @@ export function SeriesRow({
   kind = "series",
   open,
   onToggle,
+  onLongPress,
   children,
 }: SeriesRowProps) {
   const colors = useColors();
@@ -65,7 +67,11 @@ export function SeriesRow({
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${name} ${kind}, ${line1}`}
         onPress={onToggle}
-        className="mx-3 h-[98px] flex-row items-center gap-3 overflow-hidden rounded-3xl border border-primary/40 bg-surface-2 pl-2.5 pr-2.5 active:opacity-90"
+        onLongPress={onLongPress}
+        className={cn(
+          "mx-3 h-[98px] flex-row items-center gap-3 overflow-hidden rounded-3xl border bg-surface-2 pl-2.5 pr-2.5 active:opacity-90",
+          kind === "series" ? "border-primary/40" : "border-line",
+        )}
       >
         <PosterTint uri={posterUri(items[0]!)} />
         <View style={{ width: 54 + 2 * FAN, height: 81 }}>
@@ -86,16 +92,21 @@ export function SeriesRow({
         </View>
         <View className="flex-1 justify-center">
           <View className="mb-0.5 flex-row items-center gap-1.5">
-            <View className="flex-row items-center gap-1 rounded-full bg-primary px-2 py-0.5">
-              {kind === "series" ? (
+            {kind === "series" ? (
+              <View className="flex-row items-center gap-1 rounded-full bg-primary px-2 py-0.5">
                 <Layers size={11} color={colors.onPrimary} strokeWidth={2.6} />
-              ) : (
-                <Shapes size={11} color={colors.onPrimary} strokeWidth={2.6} />
-              )}
-              <Text className="text-[10.5px] font-bold tracking-wide text-on-primary">
-                {kind === "series" ? "SERIES" : "CATEGORY"} · {items.length}
-              </Text>
-            </View>
+                <Text className="text-[10.5px] font-bold tracking-wide text-on-primary">
+                  SERIES · {items.length}
+                </Text>
+              </View>
+            ) : (
+              <View className="flex-row items-center gap-1 rounded-full bg-surface-3 px-2 py-0.5">
+                <Shapes size={11} color={colors.muted} strokeWidth={2.2} />
+                <Text className="text-[10.5px] font-medium tracking-wide text-muted">
+                  Category · {items.length}
+                </Text>
+              </View>
+            )}
           </View>
           <Text
             numberOfLines={1}

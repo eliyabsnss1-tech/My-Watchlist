@@ -1,6 +1,7 @@
 export type WatchlistParamList = {
   WatchlistHome: undefined;
   Settings: undefined;
+  Categories: undefined;
   Search: undefined;
   Details: { key: string };
   Stats: undefined;

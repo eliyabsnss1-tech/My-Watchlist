@@ -148,6 +148,17 @@ describe("watchlist list", () => {
     );
   });
 
+  it("shows categories in the order you dragged them to, new ones after", () => {
+    const groups = List.groupCategories(
+      [title("It", { genres: ["Horror"] }), title("A", { genres: ["Comedy"] }), title("Iron Man")],
+      ["Comedy", "Horror"],
+    );
+    assert.deepStrictEqual(
+      groups.map((g) => g.name),
+      ["Comedy", "Horror", "Marvel"],
+    );
+  });
+
   it("suggests titles recommended for several saved titles first, never ones already saved", () => {
     const c = (key: string) => title(key, { src: "tmdb" });
     const ranked = List.rankSuggestions(
