@@ -133,9 +133,9 @@ export function SeriesRow({
                   </Text>
                 </View>
               ) : (
-                <View className="flex-row items-center gap-1 rounded-full bg-surface-3 px-2 py-0.5">
-                  <Shapes size={11} color={colors.muted} strokeWidth={2.2} />
-                  <Text className="text-[10.5px] font-medium tracking-wide text-muted">
+                <View className="flex-row items-center gap-1 py-0.5">
+                  <Shapes size={12} color={colors.primary} strokeWidth={2.4} />
+                  <Text className="text-[11px] font-bold tracking-wide text-primary">
                     Category · {items.length}
                   </Text>
                 </View>
