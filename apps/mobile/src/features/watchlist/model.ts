@@ -70,6 +70,8 @@ export const SavedTitle = Schema.Struct({
   watched: orDefault(Schema.Boolean, false),
   watchedAt: Schema.optional(Schema.Number),
   myRating: orDefault(Schema.Number, 0),
+  /** Last time you changed it (added, watched, restored); sync keeps the newer copy. */
+  edited: Schema.optional(Schema.Number),
 });
 export type SavedTitle = typeof SavedTitle.Type;
 
@@ -105,6 +107,14 @@ export const Settings = Schema.Struct({
   catOrder: orDefault(Schema.Array(Schema.String), []),
 });
 export type Settings = typeof Settings.Type;
+
+export const SyncConfig = Schema.Struct({
+  /** A GitHub key with the gist permission; empty while sync is off. */
+  token: orDefault(Schema.String, ""),
+  gistId: orDefault(Schema.String, ""),
+  /** When this device last synced. */
+  last: orDefault(Schema.Number, 0),
+});
 
 /** Backup file, compatible with the old web app's "Export backup". */
 export const Backup = Schema.Struct({

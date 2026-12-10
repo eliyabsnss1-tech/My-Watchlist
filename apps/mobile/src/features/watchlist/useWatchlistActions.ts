@@ -35,7 +35,7 @@ export function useWatchlistActions() {
         kind: "deleted",
         title: item.title,
         undo: () => {
-          setList((l) => (l.some((x) => x.key === item.key) ? l : [...l, item]));
+          setList((l) => List.restore(l, item, nowMillis()));
           setDeleted((d) => d.filter((x) => x.key !== item.key));
         },
       }),

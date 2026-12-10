@@ -41,7 +41,7 @@ describe("watchlist list", () => {
     const kept = List.pushDeleted([], title("a", { watched: true }), 1)[0];
     assert.isDefined(kept);
     if (!kept) return;
-    const restored = List.restore([], kept);
+    const restored = List.restore([], kept, 5);
     assert.deepStrictEqual(
       restored.map((x) => [x.key, x.watched, "deletedAt" in x]),
       [["a", true, false]],

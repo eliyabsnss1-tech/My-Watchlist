@@ -15,6 +15,7 @@ import { TextField } from "../../components/ui/TextField";
 import { pickBackup, shareBackup } from "./backup";
 import * as List from "./list";
 import { REGIONS, SORT_LABELS } from "./model";
+import { SyncSettings } from "./SyncSettings";
 import { checkTmdbKeyAtom, deletedAtom, listAtom, settingsAtom } from "./state";
 import { Text } from "../../components/ui/Text";
 
@@ -126,6 +127,8 @@ export function SettingsScreen() {
             onChange={(lang) => setSettings({ ...settings, lang })}
           />
         </SettingsGroup>
+
+        <SyncSettings />
 
         <SettingsGroup title="Your data">
           <Text className="text-[14px] leading-5 text-muted">

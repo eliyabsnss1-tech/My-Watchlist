@@ -9,7 +9,7 @@ import { Poster } from "../../components/ui/Poster";
 import { DragSheet } from "../../components/ui/DragSheet";
 import { makeSnack, snackAtom } from "../../components/ui/Snackbar";
 import { haptic } from "../../lib/haptics";
-import { ago } from "../../lib/time";
+import { ago, nowMillis } from "../../lib/time";
 import * as List from "./list";
 import { DELETED_MAX } from "./model";
 import { deletedAtom, listAtom } from "./state";
@@ -49,7 +49,7 @@ export function DeletedSheet() {
                 tone="primary"
                 size="sm"
                 onPress={() => {
-                  setList((l) => List.restore(l, item));
+                  setList((l) => List.restore(l, item, nowMillis()));
                   setDeleted((d) => d.filter((x) => x.key !== item.key));
                   haptic("success");
                   setSnack(

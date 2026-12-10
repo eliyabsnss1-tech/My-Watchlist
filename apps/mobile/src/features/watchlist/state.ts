@@ -5,8 +5,10 @@ import { Atom } from "effect/reactivity";
 
 import { runtime } from "../../lib/runtime";
 import * as Catalog from "./Catalog";
+import * as Gist from "./Gist";
 import * as List from "./list";
-import { DeletedTitle, SavedTitle, Settings, type CatalogItem } from "./model";
+import * as Sync from "./sync";
+import { DeletedTitle, SavedTitle, Settings, SyncConfig, type CatalogItem } from "./model";
 
 export const listAtom = Atom.kvs({
   runtime,
@@ -196,3 +198,44 @@ export const refreshStaleAtom = runtime.atom((get) =>
     return stale.length;
   }),
 );
+
+/** The GitHub key and gist that keep this device's list in step with your others. */
+export const syncConfigAtom = Atom.kvs({
+  runtime,
+  key: "watchlist.sync",
+  schema: SyncConfig,
+  defaultValue: () => Schema.decodeSync(SyncConfig)({}),
+}).pipe(Atom.keepAlive);
+
+/** Finds (or makes) the private gist for this key, then syncs. */
+export const connectSyncAtom = runtime.fn(
+  Effect.fnUntraced(function* (token: string, get: Atom.FnContext) {
+    const gist = yield* Gist.GistSync;
+    const gistId = yield* gist.connect(token);
+    get.set(syncConfigAtom, { token, gistId, last: 0 });
+    yield* syncNow(get);
+  }),
+);
+
+/** Pulls the other devices' changes and pushes this one's. Does nothing until a key is set. */
+export const syncAtom = runtime.fn(
+  Effect.fnUntraced(function* (_: void, get: Atom.FnContext) {
+    yield* syncNow(get);
+  }),
+);
+
+const syncNow = Effect.fnUntraced(function* (get: Atom.FnContext) {
+  const config = get(syncConfigAtom);
+  if (!config.token || !config.gistId) return;
+  const gist = yield* Gist.GistSync;
+  const now = yield* Clock.currentTimeMillis;
+  const remote = yield* gist.read(config.token, config.gistId);
+  // Read again after the request: changes made while it was out must not be lost.
+  const local = get(listAtom);
+  const merged = Sync.merge(local, get(deletedAtom), remote, now);
+  if (JSON.stringify(merged.file) !== JSON.stringify(remote)) {
+    yield* gist.write(config.token, config.gistId, merged.file);
+  }
+  if (JSON.stringify(merged.list) !== JSON.stringify(local)) get.set(listAtom, merged.list);
+  get.set(syncConfigAtom, { ...config, last: now });
+});

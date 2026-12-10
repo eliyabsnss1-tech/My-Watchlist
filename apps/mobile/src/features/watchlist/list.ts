@@ -50,14 +50,14 @@ export const matches = (item: SavedTitle, query: string): boolean => {
 export const add = (list: List, item: CatalogItem, now: number): List =>
   list.some((x) => x.key === item.key)
     ? list
-    : [...list, { ...item, added: now, watched: false, myRating: 0 }];
+    : [...list, { ...item, added: now, edited: now, watched: false, myRating: 0 }];
 
 export const patch = (list: List, key: string, update: Partial<SavedTitle>): List =>
   list.map((x) => (x.key === key ? { ...x, ...update } : x));
 
 export const toggleWatched = (list: List, key: string, now: number): List =>
   list.map((x) =>
-    x.key === key ? { ...x, watched: !x.watched, watchedAt: x.watched ? 0 : now } : x,
+    x.key === key ? { ...x, watched: !x.watched, watchedAt: x.watched ? 0 : now, edited: now } : x,
   );
 
 export const remove = (list: List, key: string): List => list.filter((x) => x.key !== key);
@@ -69,10 +69,14 @@ export const pushDeleted = (
 ): ReadonlyArray<DeletedTitle> =>
   [{ ...item, deletedAt: now }, ...deleted.filter((x) => x.key !== item.key)].slice(0, DELETED_MAX);
 
-export const restore = (list: List, item: DeletedTitle): List => {
+export const restore = (
+  list: List,
+  item: SavedTitle & { readonly deletedAt?: number },
+  now: number,
+): List => {
   if (list.some((x) => x.key === item.key)) return list;
   const { deletedAt: _deletedAt, ...rest } = item;
-  return [...list, rest];
+  return [...list, { ...rest, edited: now }];
 };
 
 const decodeSaved = Schema.decodeUnknownOption(SavedTitle);

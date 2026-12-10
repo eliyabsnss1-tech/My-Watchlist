@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { SnackbarHost } from "./components/ui/Snackbar";
 import { useDeviceSync } from "./features/device/useDeviceSync";
+import { useCloudSync } from "./features/watchlist/useCloudSync";
 import { AppNavigation } from "./navigation";
 import { applyTheme, THEMES, themeAtom } from "./theme";
 
@@ -36,5 +37,6 @@ function Themed() {
 
 function DeviceSync() {
   useDeviceSync();
+  useCloudSync();
   return null;
 }
