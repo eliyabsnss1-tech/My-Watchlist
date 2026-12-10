@@ -16,6 +16,7 @@ import { ElementSheet } from "./features/elementscope/ElementSheet";
 import { AppSettingsScreen } from "./features/home/AppSettingsScreen";
 import { DrawerContent } from "./features/home/DrawerContent";
 import { HomeScreen } from "./features/home/HomeScreen";
+import { SideRail } from "./features/home/SideRail";
 import { DeletedSheet } from "./features/watchlist/DeletedSheet";
 import { DetailsSheet } from "./features/watchlist/DetailsSheet";
 import { SearchSheet } from "./features/watchlist/SearchSheet";
@@ -71,6 +72,11 @@ const ElementScopeStack = createNativeStackNavigator({
 
 const Drawer = createDrawerNavigator({
   drawerContent: (props) => <DrawerContent {...props} />,
+  layout: ({ state, navigation, children }) => (
+    <SideRail state={state} navigation={navigation}>
+      {children}
+    </SideRail>
+  ),
   screenOptions: ({ theme }) => ({
     headerShown: false,
     drawerType: "front",

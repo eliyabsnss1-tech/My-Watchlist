@@ -49,6 +49,8 @@ import type { WatchlistParamList } from "../../navigation-types";
 import { useColors, motion } from "../../theme";
 import * as List from "./list";
 import type { SavedTitle } from "./model";
+import { useWide } from "../../lib/useWide";
+import { PosterGrid } from "./PosterGrid";
 import { ROW_HEIGHT, SeriesRow } from "./SeriesRow";
 import { haptic } from "../../lib/haptics";
 import { listAtom, refreshStaleAtom, segmentAtom, settingsAtom } from "./state";
@@ -129,6 +131,7 @@ export function WatchlistScreen() {
 
   const todo = list.filter((x) => !x.watched).length;
   const [query, setQuery] = useState("");
+  const wide = useWide();
   // Reordering categories: long-press one, drag the ☰ handles, tap Done.
   const [sorting, setSorting] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -307,6 +310,44 @@ export function WatchlistScreen() {
       </>
     );
   };
+  const keyBanner = !settings.tmdbKey ? (
+    <Pressable
+      onPress={() => navigation.navigate("Settings")}
+      className="mx-3 mb-2 flex-row items-center gap-3 rounded-3xl bg-surface-2 px-4 py-3 active:opacity-80"
+    >
+      <KeyRound size={20} color={colors.accent} />
+      <Text className="flex-1 text-[14px] leading-5 text-ink">
+        Add a free TMDB key to see where each title streams in your country.
+      </Text>
+      <ChevronRight size={18} color={colors.muted} />
+    </Pressable>
+  ) : null;
+  const empty = (seg: Segment) =>
+    query.trim() && list.length ? (
+      <NoMatch
+        query={query}
+        elsewhere={shown(seg === "todo" ? "done" : "todo").length}
+        tab={seg === "todo" ? "Watched" : "To watch"}
+      />
+    ) : !list.length ? (
+      <EmptyState
+        icon={Bookmark}
+        title="Your watchlist is empty"
+        body="Tap the + button to add a movie or show."
+      />
+    ) : seg === "todo" ? (
+      <EmptyState
+        icon={Tv}
+        title="Everything is watched"
+        body="Nice. Add something new with the + button."
+      />
+    ) : (
+      <EmptyState
+        icon={Tv}
+        title="Nothing watched yet"
+        body="Swipe a title right in To watch to mark it watched."
+      />
+    );
   const row = (item: SavedTitle) => (
     <SwipeRow
       key={item.key}
@@ -426,6 +467,20 @@ export function WatchlistScreen() {
                       >
                         {sortPage(seg)}
                       </ScrollView>
+                    ) : wide ? (
+                      <PosterGrid
+                        header={keyBanner}
+                        empty={empty(seg)}
+                        sections={
+                          settings.sort === "category"
+                            ? List.groupCategories(shown(seg), settings.catOrder)
+                            : [{ name: "", items: shown(seg) }]
+                        }
+                        bottom={insets.bottom + 110}
+                        onOpen={(item) => navigation.navigate("Details", { key: item.key })}
+                        onToggle={(item) => actions.toggleWatched(item, true)}
+                        onLongPressSection={startSorting}
+                      />
                     ) : (
                       <LegendList
                         onScrollBeginDrag={scrollStarted}
@@ -439,47 +494,8 @@ export function WatchlistScreen() {
                           paddingTop: 4,
                           paddingBottom: insets.bottom + 110,
                         }}
-                        ListHeaderComponent={
-                          !settings.tmdbKey ? (
-                            <Pressable
-                              onPress={() => navigation.navigate("Settings")}
-                              className="mx-3 mb-2 flex-row items-center gap-3 rounded-3xl bg-surface-2 px-4 py-3 active:opacity-80"
-                            >
-                              <KeyRound size={20} color={colors.accent} />
-                              <Text className="flex-1 text-[14px] leading-5 text-ink">
-                                Add a free TMDB key to see where each title streams in your country.
-                              </Text>
-                              <ChevronRight size={18} color={colors.muted} />
-                            </Pressable>
-                          ) : null
-                        }
-                        ListEmptyComponent={
-                          query.trim() && list.length ? (
-                            <NoMatch
-                              query={query}
-                              elsewhere={shown(seg === "todo" ? "done" : "todo").length}
-                              tab={seg === "todo" ? "Watched" : "To watch"}
-                            />
-                          ) : !list.length ? (
-                            <EmptyState
-                              icon={Bookmark}
-                              title="Your watchlist is empty"
-                              body="Tap the + button to add a movie or show."
-                            />
-                          ) : seg === "todo" ? (
-                            <EmptyState
-                              icon={Tv}
-                              title="Everything is watched"
-                              body="Nice. Add something new with the + button."
-                            />
-                          ) : (
-                            <EmptyState
-                              icon={Tv}
-                              title="Nothing watched yet"
-                              body="Swipe a title right in To watch to mark it watched."
-                            />
-                          )
-                        }
+                        ListHeaderComponent={keyBanner}
+                        ListEmptyComponent={empty(seg)}
                         renderItem={({ item: g }) =>
                           g.kind === "category" ? (
                             <SeriesRow

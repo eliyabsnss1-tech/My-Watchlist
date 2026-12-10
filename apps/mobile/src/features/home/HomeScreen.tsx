@@ -11,6 +11,7 @@ import { BlockTexture } from "../../components/ui/Blocks";
 import { Screen } from "../../components/ui/Screen";
 import type { RootParamList } from "../../navigation-types";
 import { SECTIONS, type Section } from "../../sections";
+import { useWide } from "../../lib/useWide";
 import { useBlocks, useCorners } from "../../theme";
 import { listAtom } from "../watchlist/state";
 import { Text } from "../../components/ui/Text";
@@ -72,6 +73,7 @@ function Tile({
 export function HomeScreen() {
   const navigation = useNavigation<NavigationProp<RootParamList>>();
   const list = useAtomValue(listAtom);
+  const wide = useWide();
   const toWatch = list.filter((x) => !x.watched).length;
   const subtitle = (s: Section) =>
     s.route === "Watchlist" && list.length
@@ -99,21 +101,35 @@ export function HomeScreen() {
         <AppText variant="caption" className="mb-4 px-1 text-[15px]">
           {greeting(hour)}
         </AppText>
-        <View className="gap-3">
-          {rows.map((row) => (
-            <View key={row.map((s) => s.route).join("-")} className="flex-row gap-3">
-              {row.map((s) => (
+        {wide ? (
+          <View className="flex-row flex-wrap gap-4">
+            {SECTIONS.map((s) => (
+              <View key={s.route} style={{ width: 240 }}>
                 <Tile
-                  key={s.route}
                   section={s}
                   subtitle={subtitle(s)}
                   onPress={() => navigation.navigate(s.route)}
                 />
-              ))}
-              {row.length === 1 ? <View className="flex-1" /> : null}
-            </View>
-          ))}
-        </View>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <View className="gap-3">
+            {rows.map((row) => (
+              <View key={row.map((s) => s.route).join("-")} className="flex-row gap-3">
+                {row.map((s) => (
+                  <Tile
+                    key={s.route}
+                    section={s}
+                    subtitle={subtitle(s)}
+                    onPress={() => navigation.navigate(s.route)}
+                  />
+                ))}
+                {row.length === 1 ? <View className="flex-1" /> : null}
+              </View>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </Screen>
   );

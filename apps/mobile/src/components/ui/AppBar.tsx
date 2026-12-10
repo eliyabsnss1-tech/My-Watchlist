@@ -3,6 +3,7 @@ import { ChevronLeft, Menu } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
+import { useWide } from "../../lib/useWide";
 import { AppText } from "./AppText";
 import { IconButton } from "./IconButton";
 
@@ -28,9 +29,11 @@ function findDrawer(nav: DrawerLike | undefined): DrawerLike | undefined {
 
 export function AppBar({ title, leading = "menu", actions }: AppBarProps) {
   const navigation = useNavigation<DrawerLike>();
+  // On a PC the side rail is always there, so the menu button would only repeat it.
+  const wide = useWide();
   return (
     <View className="flex-row items-center gap-3 px-4 pb-2 pt-2">
-      {leading === "menu" ? (
+      {leading === "menu" && wide ? null : leading === "menu" ? (
         <IconButton
           icon={Menu}
           label="Open menu"

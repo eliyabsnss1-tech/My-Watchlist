@@ -14,9 +14,11 @@ function Item({
   icon: Icon,
   color,
   active,
+  compact,
   onPress,
 }: {
   readonly label: string;
+  readonly compact?: boolean;
   readonly icon: LucideIcon;
   readonly color: string;
   readonly active: boolean;
@@ -26,6 +28,7 @@ function Item({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
+      accessibilityLabel={label}
       onPress={onPress}
       className={cn(
         "h-14 flex-row items-center gap-3.5 rounded-2xl px-3 active:opacity-80",
@@ -38,18 +41,40 @@ function Item({
       >
         <Icon size={20} color="#ffffff" strokeWidth={2.2} />
       </View>
-      <Text className="text-[16px] font-semibold text-ink">{label}</Text>
+      {compact ? null : (
+        <Text numberOfLines={1} className="text-[16px] font-semibold text-ink">
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
 
+type Route = "Home" | "AppSettings" | "Watchlist" | "ElementScope";
+
 export function DrawerContent({ state, navigation }: DrawerContentComponentProps) {
+  return (
+    <Menu
+      current={state.routes[state.index]?.name}
+      go={(route) => {
+        navigation.navigate(route);
+        navigation.closeDrawer();
+      }}
+    />
+  );
+}
+
+/** The list of apps: the phone's side menu, and the PC's side rail (`compact` while folded). */
+export function Menu({
+  current,
+  go,
+  compact = false,
+}: {
+  readonly current: string | undefined;
+  readonly go: (route: Route) => void;
+  readonly compact?: boolean;
+}) {
   const insets = useSafeAreaInsets();
-  const current = state.routes[state.index]?.name;
-  const go = (route: "Home" | "AppSettings" | "Watchlist" | "ElementScope") => {
-    navigation.navigate(route);
-    navigation.closeDrawer();
-  };
   return (
     <ScrollView
       contentContainerStyle={{
@@ -58,19 +83,26 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
         paddingBottom: 24,
       }}
     >
-      <View className="mb-4 flex-row items-center justify-between pl-3">
-        <AppText variant="title">My apps</AppText>
-        <IconButton icon={Settings} label="Settings" onPress={() => go("AppSettings")} />
-      </View>
+      {compact ? (
+        <View className="mb-4 h-12" />
+      ) : (
+        <View className="mb-4 flex-row items-center justify-between pl-3">
+          <AppText variant="title" numberOfLines={1}>
+            My apps
+          </AppText>
+          <IconButton icon={Settings} label="Settings" onPress={() => go("AppSettings")} />
+        </View>
+      )}
       <Item
         label="Home"
         icon={House}
         color="#3a4f86"
         active={current === "Home"}
+        compact={compact}
         onPress={() => go("Home")}
       />
       <AppText variant="overline" className="mb-2 mt-5 px-3">
-        Apps
+        {compact ? " " : "Apps"}
       </AppText>
       <View className="gap-1">
         {SECTIONS.map((s) => (
@@ -80,6 +112,7 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
             icon={s.icon}
             color={s.gradient[1]}
             active={current === s.route}
+            compact={compact}
             onPress={() => go(s.route)}
           />
         ))}
