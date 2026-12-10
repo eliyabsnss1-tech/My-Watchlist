@@ -1,0 +1,11 @@
+{
+  "name": "My Apps",
+  "short_name": "My Apps",
+  "id": "/My-Watchlist/app/",
+  "start_url": "/My-Watchlist/app/",
+  "scope": "/My-Watchlist/app/",
+  "display": "standalone",
+  "background_color": "#02050d",
+  "theme_color": "#02050d",
+  "icons": [{ "src": "icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }]
+}
